@@ -121,7 +121,7 @@ export const ProjectInspector: React.FC<Props> = ({
   return (
     <aside
       aria-label="Project Preview"
-      className="w-full studio-card rounded-[24px] p-4.5 flex flex-col gap-3.5"
+      className="w-full flex flex-col gap-3.5"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
@@ -367,10 +367,10 @@ export const ProjectInspector: React.FC<Props> = ({
         </div>
       )}
 
-      {/* Exports & 1-Click Voice Swap */}
+      {/* Exports & 1-Click Voice Swap (2-line Pro Action Grid matching mockup!) */}
       {activeVariant && (
         <div className="space-y-2.5">
-          <div className="h-9 rounded-xl bg-[#EFEFFE]/85 dark:bg-[#252A4A] text-[#4338CA] dark:text-[#C7D2FE] text-[12px] font-bold flex items-center justify-center gap-1.5">
+          <div className="h-9 rounded-xl bg-gradient-to-r from-[#EEEFFE] via-[#F2EEFF] to-[#EEEFFE] dark:bg-[#252A4A] text-[#5E4FF5] dark:text-[#C7D2FE] text-[12.5px] font-bold flex items-center justify-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" />
             Quick Actions
           </div>
@@ -378,55 +378,78 @@ export const ProjectInspector: React.FC<Props> = ({
             <a
               href={activeVariant.urls.finalFull ? `${activeVariant.urls.finalFull}?download=1` : "#"}
               aria-disabled={!activeVariant.urls.finalFull}
-              className={`h-11 px-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/65 hover:bg-[#EFEFFE] dark:hover:bg-[#272D54] text-[12px] font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1.5 transition ${
+              className={`h-13 px-2.5 rounded-2xl border border-[var(--border-subtle)] bg-white dark:bg-[#1B203B] hover:border-[#5E4FF5]/45 hover:bg-[#F7F7FF] dark:hover:bg-[#24294A] flex items-center gap-2 transition shadow-2xs ${
                 !activeVariant.urls.finalFull ? "opacity-40 pointer-events-none" : ""
               }`}
             >
-              <Download className="w-3.5 h-3.5 text-[#5B4CF5]" />
-              final-full.mp4
+              <span className="w-8 h-8 rounded-xl bg-[#EEEFFE] dark:bg-[#272D54] text-[#5E4FF5] flex items-center justify-center shrink-0">
+                <Download className="w-4 h-4" />
+              </span>
+              <span className="min-w-0 leading-tight">
+                <span className="block text-[12px] font-bold text-[var(--text-primary)]">Download</span>
+                <span className="block text-[10.5px] text-[var(--text-muted)] truncate">(final-full.mp4)</span>
+              </span>
             </a>
+
             <a
               href={activeVariant.urls.finalClean ? `${activeVariant.urls.finalClean}?download=1` : "#"}
               aria-disabled={!activeVariant.urls.finalClean}
-              className={`h-11 px-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/65 hover:bg-[#E6F7EE] dark:hover:bg-[#064E3B]/40 text-[12px] font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1.5 transition ${
+              className={`h-13 px-2.5 rounded-2xl border border-[var(--border-subtle)] bg-white dark:bg-[#1B203B] hover:border-[#10B981]/45 hover:bg-[#F2FBF7] dark:hover:bg-[#064E3B]/35 flex items-center gap-2 transition shadow-2xs ${
                 !activeVariant.urls.finalClean ? "opacity-40 pointer-events-none" : ""
               }`}
             >
-              <Download className="w-3.5 h-3.5 text-[#059669]" />
-              final-clean.mp4
+              <span className="w-8 h-8 rounded-xl bg-[#E6F7EE] dark:bg-[#064E3B]/70 text-[#059669] flex items-center justify-center shrink-0">
+                <Download className="w-4 h-4" />
+              </span>
+              <span className="min-w-0 leading-tight">
+                <span className="block text-[12px] font-bold text-[var(--text-primary)]">Download</span>
+                <span className="block text-[10.5px] text-[var(--text-muted)] truncate">(final-clean.mp4)</span>
+              </span>
             </a>
+
             {activeVariant.hasConcatProject ? (
               <div className="flex gap-1.5">
                 <a
                   href={`${activeVariant.urls.concatZip}?download=1`}
-                  className="flex-1 h-11 px-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/65 hover:bg-[#EFEFFE] dark:hover:bg-[#272D54] text-[12px] font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1 transition"
+                  className="flex-1 min-w-0 h-13 px-2.5 rounded-2xl border border-[var(--border-subtle)] bg-white dark:bg-[#1B203B] hover:border-[#5E4FF5]/45 hover:bg-[#F7F7FF] flex items-center gap-2 transition shadow-2xs"
                 >
-                  <FolderArchive className="w-3.5 h-3.5 text-[#5B4CF5]" />
-                  Concat .zip
+                  <span className="w-7 h-7 rounded-lg bg-[#EEEFFE] dark:bg-[#272D54] text-[#5E4FF5] flex items-center justify-center shrink-0">
+                    <FolderArchive className="w-3.5 h-3.5" />
+                  </span>
+                  <span className="min-w-0 leading-tight">
+                    <span className="block text-[11.5px] font-bold text-[var(--text-primary)] truncate">Concat</span>
+                    <span className="block text-[10px] text-[var(--text-muted)] truncate">(.zip)</span>
+                  </span>
                 </a>
                 <button
                   type="button"
                   onClick={() => onOpenConcat(activeVariant)}
                   title="Mở trực tiếp trong Concat.app"
                   aria-label="Open in Concat.app"
-                  className="w-11 h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/65 hover:bg-[#EFEFFE] dark:hover:bg-[#272D54] flex items-center justify-center text-[var(--text-primary)] transition"
+                  className="w-10 h-13 rounded-2xl border border-[var(--border-subtle)] bg-white dark:bg-[#1B203B] hover:border-[#5E4FF5]/45 hover:bg-[#F7F7FF] flex items-center justify-center text-[#5E4FF5] transition shadow-2xs shrink-0"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink className="w-4 h-4" />
                 </button>
               </div>
             ) : (
-              <div className="h-11 px-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[11px] text-[var(--text-muted)] flex items-center justify-center">
+              <div className="h-13 px-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[11px] text-[var(--text-muted)] flex items-center justify-center">
                 FFmpeg Direct
               </div>
             )}
+
             <button
               type="button"
               onClick={() => onOpenVoiceSwap(activeVariant)}
               disabled={activeVariant.status !== "done"}
-              className="h-11 px-2.5 rounded-xl studio-gradient text-white text-[12px] font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40 transition"
+              className="h-13 px-2.5 rounded-2xl border border-[#C7D2FE] dark:border-[#4338CA] bg-gradient-to-br from-[#F4F2FF] to-[#EAE8FF] dark:from-[#26235C] dark:to-[#1E1B4B] hover:from-[#ECE9FF] hover:to-[#E0DCFF] text-left flex items-center gap-2 transition shadow-[0_6px_16px_-8px_rgba(94,79,245,0.45)] disabled:opacity-40"
             >
-              <Mic className="w-3.5 h-3.5" />
-              Swap Voice (~3s)
+              <span className="w-8 h-8 rounded-xl studio-gradient text-white flex items-center justify-center shrink-0">
+                <Mic className="w-4 h-4" />
+              </span>
+              <span className="min-w-0 leading-tight">
+                <span className="block text-[12px] font-extrabold text-[#4338CA] dark:text-[#DDD6FE]">Swap Voice</span>
+                <span className="block text-[10.5px] font-semibold text-[#6D28D9]/80 dark:text-[#C4B5FD]">(~3s)</span>
+              </span>
             </button>
           </div>
         </div>

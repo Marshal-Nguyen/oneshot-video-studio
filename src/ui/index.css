@@ -2,127 +2,114 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #F4F5FC;
-  --bg-sidebar: #F2F3FB;
+  --bg-canvas: #F3F4FC;
+  --bg-sidebar: #F5F6FD;
   --bg-surface: #FFFFFF;
-  --bg-glass: rgba(255, 255, 255, 0.84);
-  --bg-subtle: #F1F2FA;
-  --bg-console: #16182D;
-  --border-subtle: rgba(124, 134, 196, 0.17);
-  --border-hairline: rgba(124, 134, 196, 0.16);
-  --border-control: rgba(124, 134, 196, 0.30);
-  --text-primary: #171832;
-  --text-secondary: #484C6E;
-  --text-muted: #70759A;
-  --accent-primary: #5B4CF5;
-  --accent-hover: #4A3CE0;
-  --shadow-card: 0 10px 30px -12px rgba(79, 70, 229, 0.12), 0 2px 6px rgba(15, 23, 42, 0.03);
-  --shadow-elevated: 0 18px 42px -16px rgba(79, 70, 229, 0.18), 0 4px 12px rgba(15, 23, 42, 0.04);
-  --shadow-accent: 0 10px 22px -8px rgba(91, 76, 245, 0.52);
+  --bg-glass: rgba(255, 255, 255, 0.86);
+  --bg-subtle: #F2F3FB;
+  --bg-console: #1A1D36;
+  --border-subtle: rgba(124, 134, 198, 0.16);
+  --border-hairline: rgba(124, 134, 198, 0.15);
+  --border-control: rgba(124, 134, 198, 0.28);
+  --text-primary: #151731;
+  --text-secondary: #4B5074;
+  --text-muted: #767CA2;
+  --accent-primary: #5E4FF5;
+  --accent-hover: #4C3DE3;
+  --shadow-card: 0 10px 28px -12px rgba(79, 70, 229, 0.11), 0 2px 6px rgba(15, 23, 42, 0.03);
+  --shadow-elevated: 0 18px 44px -16px rgba(79, 70, 229, 0.18), 0 4px 12px rgba(15, 23, 42, 0.04);
+  --shadow-accent: 0 10px 22px -8px rgba(94, 79, 245, 0.52);
 }
 
 .dark {
-  --bg-canvas: #0D0F1C;
-  --bg-sidebar: #121527;
-  --bg-surface: #181C33;
-  --bg-glass: rgba(24, 28, 51, 0.82);
-  --bg-subtle: #202544;
+  --bg-canvas: #0D0F1D;
+  --bg-sidebar: #111426;
+  --bg-surface: #171B31;
+  --bg-glass: rgba(23, 27, 49, 0.84);
+  --bg-subtle: #1F2442;
   --bg-console: #0B0D19;
   --border-subtle: rgba(148, 163, 224, 0.14);
-  --border-hairline: rgba(148, 163, 224, 0.14);
-  --border-control: rgba(148, 163, 224, 0.28);
-  --text-primary: #F2F4FC;
-  --text-secondary: #C5CAE6;
-  --text-muted: #8E95BC;
-  --accent-primary: #7C6FF7;
-  --accent-hover: #8E82FA;
-  --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, 0.48), 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-elevated: 0 20px 44px -14px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.3);
-  --shadow-accent: 0 10px 24px -8px rgba(124, 111, 247, 0.5);
+  --border-hairline: rgba(148, 163, 224, 0.13);
+  --border-control: rgba(148, 163, 224, 0.26);
+  --text-primary: #F3F5FD;
+  --text-secondary: #C6CBE8;
+  --text-muted: #8E95BD;
+  --accent-primary: #7B6EF6;
+  --accent-hover: #8D81FA;
+  --shadow-card: 0 14px 34px -12px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-elevated: 0 22px 46px -14px rgba(0, 0, 0, 0.62), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-accent: 0 10px 24px -8px rgba(123, 110, 246, 0.5);
 }
 
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: "Plus Jakarta Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   scroll-padding-top: 76px;
 }
 
-/* Luminous atmospheric backdrop matching the soft lavender-silk Studio aesthetic */
-.studio-bg-mesh {
-  background-color: var(--bg-canvas);
-  background-image:
-    radial-gradient(ellipse 68% 42% at 32% 0%, rgba(165, 154, 255, 0.22) 0%, rgba(196, 181, 253, 0.08) 48%, transparent 76%),
-    radial-gradient(ellipse 52% 40% at 88% 8%, rgba(147, 197, 253, 0.18) 0%, transparent 68%),
-    radial-gradient(ellipse 46% 36% at 12% 96%, rgba(167, 139, 250, 0.14) 0%, transparent 72%);
+code, pre, .font-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-.dark .studio-bg-mesh {
+/* Seamless silk-wave sky backdrop for the upper studio area */
+.studio-sky-canvas {
+  background-color: #EEF0FD;
   background-image:
-    radial-gradient(ellipse 68% 42% at 32% 0%, rgba(99, 102, 241, 0.18) 0%, transparent 72%),
-    radial-gradient(ellipse 52% 40% at 88% 8%, rgba(56, 189, 248, 0.10) 0%, transparent 66%);
+    radial-gradient(ellipse 64% 95% at 48% 12%, rgba(165, 166, 255, 0.32) 0%, rgba(196, 181, 253, 0.12) 48%, transparent 78%),
+    radial-gradient(ellipse 46% 85% at 88% 10%, rgba(147, 197, 253, 0.26) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 80% at 10% 80%, rgba(196, 181, 253, 0.22) 0%, transparent 72%),
+    linear-gradient(115deg, #F6F7FF 0%, #EBEDFF 46%, #E5E9FF 100%);
+}
+
+.dark .studio-sky-canvas {
+  background-color: #121528;
+  background-image:
+    radial-gradient(ellipse 64% 95% at 48% 12%, rgba(99, 102, 241, 0.28) 0%, transparent 72%),
+    radial-gradient(ellipse 46% 85% at 88% 10%, rgba(56, 189, 248, 0.14) 0%, transparent 66%),
+    linear-gradient(115deg, #121528 0%, #171A36 52%, #13182E 100%);
+}
+
+/* Seamless feather mask so the 3D Nano Banana clapperboard melts 100% into the silk sky with zero edge */
+.hero-art-mask {
+  mask-image: radial-gradient(ellipse 62% 70% at 50% 50%, #000 38%, transparent 72%);
+  -webkit-mask-image: radial-gradient(ellipse 62% 70% at 50% 50%, #000 38%, transparent 72%);
 }
 
 .studio-sidebar-mesh {
   background-color: var(--bg-sidebar);
   background-image:
-    radial-gradient(ellipse 140% 50% at 20% 92%, rgba(167, 139, 250, 0.24) 0%, rgba(196, 181, 253, 0.08) 52%, transparent 80%),
-    radial-gradient(ellipse 120% 40% at 90% 60%, rgba(129, 140, 248, 0.14) 0%, transparent 75%);
+    radial-gradient(ellipse 140% 42% at 24% 86%, rgba(167, 139, 250, 0.22) 0%, rgba(196, 181, 253, 0.08) 54%, transparent 80%),
+    radial-gradient(ellipse 110% 34% at 90% 62%, rgba(129, 140, 248, 0.14) 0%, transparent 76%);
 }
 
 .dark .studio-sidebar-mesh {
   background-image:
-    radial-gradient(ellipse 140% 50% at 20% 92%, rgba(99, 102, 241, 0.20) 0%, transparent 75%);
-}
-
-.studio-hero-mesh {
-  position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse 55% 85% at 62% 28%, rgba(139, 92, 246, 0.18) 0%, transparent 72%),
-    radial-gradient(ellipse 45% 75% at 16% 18%, rgba(196, 181, 253, 0.26) 0%, transparent 70%),
-    radial-gradient(ellipse 45% 80% at 92% 88%, rgba(147, 197, 253, 0.22) 0%, transparent 72%),
-    linear-gradient(125deg, #F8F7FF 0%, #EFEFFF 48%, #E9ECFF 100%);
-  box-shadow: var(--shadow-card);
-}
-
-.dark .studio-hero-mesh {
-  background:
-    radial-gradient(ellipse 55% 85% at 62% 28%, rgba(124, 58, 237, 0.26) 0%, transparent 72%),
-    radial-gradient(ellipse 45% 75% at 16% 18%, rgba(79, 70, 229, 0.24) 0%, transparent 70%),
-    linear-gradient(125deg, #191C36 0%, #1E2144 52%, #191F3D 100%);
+    radial-gradient(ellipse 140% 42% at 24% 86%, rgba(99, 102, 241, 0.20) 0%, transparent 76%);
 }
 
 .studio-glass-kpi {
-  background: rgba(255, 255, 255, 0.84);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 10px 26px -12px rgba(79, 70, 229, 0.18), 0 1px 3px rgba(15, 23, 42, 0.04);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  box-shadow: 0 12px 28px -12px rgba(79, 70, 229, 0.16), 0 1px 3px rgba(15, 23, 42, 0.03);
 }
 
 .dark .studio-glass-kpi {
-  background: rgba(24, 28, 52, 0.78);
+  background: rgba(24, 28, 52, 0.82);
   border: 1px solid rgba(148, 163, 224, 0.18);
   box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.45);
 }
 
-.studio-promo-card {
-  background:
-    radial-gradient(circle at 88% 18%, rgba(125, 211, 252, 0.42) 0%, transparent 46%),
-    radial-gradient(circle at 14% 88%, rgba(192, 132, 252, 0.45) 0%, transparent 52%),
-    linear-gradient(145deg, #5B4CF5 0%, #6D42E8 48%, #3B5BDB 100%);
-  box-shadow: 0 16px 32px -12px rgba(79, 70, 229, 0.48);
-}
-
 .studio-gradient {
-  background: linear-gradient(135deg, #5B4CF5 0%, #7C3AED 100%);
+  background: linear-gradient(135deg, #6252F8 0%, #7C3AED 100%);
   box-shadow: var(--shadow-accent);
 }
 
 .studio-gradient:hover {
-  background: linear-gradient(135deg, #4B3CE2 0%, #6D28D9 100%);
+  background: linear-gradient(135deg, #5241EA 0%, #6D28D9 100%);
 }
 
 .studio-card {
@@ -131,19 +118,44 @@ body {
   box-shadow: var(--shadow-card);
 }
 
+/* Perpetual floating motion for 3D Hero Clapperboard */
+@keyframes gentleFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(0.4deg); }
+}
+
+.animate-hero-float {
+  animation: gentleFloat 5.6s ease-in-out infinite;
+}
+
+/* Flowing shimmer on active step progress bar */
+@keyframes stepShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.step-shimmer {
+  background-size: 200% 100%;
+  animation: stepShimmer 1.8s linear infinite;
+}
+
 /* Equalizer pulse animation for Live Activity dark terminal */
 @keyframes eqPulse {
-  0%, 100% { transform: scaleY(0.42); opacity: 0.72; }
+  0%, 100% { transform: scaleY(0.38); opacity: 0.72; }
   50% { transform: scaleY(1); opacity: 1; }
 }
 
 .eq-bar {
   transform-origin: bottom;
-  animation: eqPulse 1.35s ease-in-out infinite;
+  animation: eqPulse 1.3s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .eq-bar { animation: none; }
+  .animate-hero-float,
+  .step-shimmer,
+  .eq-bar {
+    animation: none;
+  }
 }
 
 .tabular-nums {
@@ -155,12 +167,12 @@ body {
   outline-offset: 2px;
 }
 
-/* Custom sleek scrollbars */
+/* Sleek scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(131, 136, 168, 0.30);
+  background: rgba(131, 136, 168, 0.28);
   border-radius: 999px;
 }
