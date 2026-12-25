@@ -15,6 +15,12 @@ import {
   type VoiceWord,
 } from "./clients/voice-client.js";
 import type { StyledCaptionCue, StyledReelCopy } from "./compositions/StyledReel.js";
+import {
+  getHyperFramesStatus,
+  HYPERFRAMES_STYLE_IDS,
+  isHyperFramesStyle,
+  renderHyperFramesReel,
+} from "./hyperframes.js";
 import { computeBundleKey, ensureBundle, renderOverlay, renderStyledReel, renderStyledReelStills } from "./render.js";
 import {
   BUILTIN_STYLE_PRESET_IDS,
@@ -48,10 +54,53 @@ export interface StyleAudioProfile {
   label: string;
   bgmFile: string | null;
   bgmVolume: number;
-  sfx: (durationSec: number) => SfxCue[];
+  sfx: (durationSec: number, cuts?: number[]) => SfxCue[];
 }
 
 export const STYLE_AUDIO_PROFILES: Record<BuiltinStylePresetId, StyleAudioProfile> = {
+  "creator-reel-editorial": {
+    label: "Creator Reel Editorial — HyperFrames Pro (IG Reels · TikTok Beauty/Lifestyle)",
+    bgmFile: LUXURY_BGM_FILE,
+    bgmVolume: 0.14,
+    sfx: (dur, cuts) => {
+      const c = cuts && cuts.length >= 4 ? cuts : [dur * 0.205, dur * 0.355, dur * 0.528, dur * 0.732];
+      return [
+        { sound: "whoosh", at: 0.42, volume: 0.22 },
+        { sound: "pop", at: 1.05, volume: 0.18 },
+        { sound: "impact", at: Number(Math.max(0.1, c[0] - 0.02).toFixed(2)), volume: 0.24 },
+        { sound: "whoosh", at: Number(Math.max(0.2, c[1] - 0.02).toFixed(2)), volume: 0.24 },
+        { sound: "sparkle", at: Number((c[1] + Math.max(0.6, (c[2] - c[1]) * 0.36)).toFixed(2)), volume: 0.25 },
+        { sound: "whoosh", at: Number(Math.max(0.3, c[2] - 0.02).toFixed(2)), volume: 0.26 },
+        { sound: "pop", at: Number((c[3] + 0.34).toFixed(2)), volume: 0.18 },
+        { sound: "sparkle", at: Number(Math.min(dur - 0.4, c[3] + 1.42).toFixed(2)), volume: 0.22 },
+      ];
+    },
+  },
+  "high-energy-morph": {
+    label: "High-Energy 128 BPM Morph Launch — HyperFrames Pro (Tech · Shorts · Reels)",
+    bgmFile: UPBEAT_BGM_FILE,
+    bgmVolume: 0.16,
+    sfx: (dur, cuts) => {
+      const c = cuts && cuts.length >= 4 ? cuts : [dur * 0.205, dur * 0.355, dur * 0.528, dur * 0.732];
+      const s2Span = Math.max(1.6, c[1] - c[0]);
+      const t2B = c[0] + s2Span * 0.33;
+      const t2C = c[0] + s2Span * 0.65;
+      const tabFlip = c[2] + Math.min(1.05, (c[3] - c[2]) * 0.36);
+      const endCardAt = Math.max(c[3] + 1.8, dur - 1.68);
+      return [
+        { sound: "whoosh", at: 0.22, volume: 0.26 },
+        { sound: "impact", at: Number(Math.max(0.1, c[0] - 0.02).toFixed(2)), volume: 0.32 },
+        { sound: "pop", at: Number(t2B.toFixed(2)), volume: 0.24 },
+        { sound: "whoosh", at: Number(t2C.toFixed(2)), volume: 0.24 },
+        { sound: "click", at: Number((c[1] + 0.64).toFixed(2)), volume: 0.32 },
+        { sound: "sparkle", at: Number(Math.min(c[2] - 0.35, c[1] + 1.9).toFixed(2)), volume: 0.24 },
+        { sound: "whoosh", at: Number(c[2].toFixed(2)), volume: 0.26 },
+        { sound: "bloop", at: Number(tabFlip.toFixed(2)), volume: 0.24 },
+        { sound: "pop", at: Number((c[3] + 0.1).toFixed(2)), volume: 0.22 },
+        { sound: "impact", at: Number(endCardAt.toFixed(2)), volume: 0.30 },
+      ];
+    },
+  },
   "quiet-luxury": {
     label: "Quiet Luxury / Vogue Editorial (IG Reels · Pinterest)",
     bgmFile: LUXURY_BGM_FILE,
@@ -196,6 +245,8 @@ export interface PlanVariant {
     copy?: StyledReelCopy;
     captions?: StyledCaptionCue[];
     maxWordsPerPhrase?: number;
+    /** Optional AI subject cutout (words behind speaker's head) for HyperFrames creator-reel-editorial on wide shots */
+    cutout?: boolean;
   };
   crf?: number;
   karaokeKeywords?: string[];
@@ -1031,13 +1082,16 @@ async function renderFromPlan(
     }
   }
 
-  // ── STAGE B: Remotion 6-Style Visual Master (cached, Range-capable localhost asset server) ──
+  // ── STAGE B: Visual Master (HyperFrames Pro GSAP Engine for flagship styles; Remotion for classic & custom styles) ──
   const solvedById = new Map<string, ReturnType<typeof solveShots>>();
-  const styledById = new Map<string, { path: string; styleId: StylePresetId; durationSeconds: number; captionsCount: number; cached: boolean }>();
+  const styledById = new Map<
+    string,
+    { path: string; styleId: StylePresetId; durationSeconds: number; captionsCount: number; cached: boolean; visualEngine: "hyperframes" | "remotion"; cuts?: number[] }
+  >();
 
   for (const { variant, recipeHash } of pending) {
     if (failedEarly.has(variant.id)) continue;
-    const styleId = validateStylePreset(variant.stylePreset ?? "quiet-luxury", customRecipes);
+    const styleId = validateStylePreset(variant.stylePreset ?? "creator-reel-editorial", customRecipes);
     const customRecipe = customRecipes.get(styleId) ?? null;
     const voiceInfo = voiceResults.get(variant.id) ?? null;
     const defaultShots: RawShot[] = analysis.segments.map((s) => ({ role: s.role, start: s.start, end: s.end, speed: 1.0, snapToBoundaries: false }));
@@ -1054,6 +1108,78 @@ async function renderFromPlan(
       const keywords = variant.karaokeKeywords ?? (variant.highlightWord ? [variant.highlightWord] : []);
       const aligned = displaySource ? alignDisplayScript(displaySource, voiceInfo.words, voiceInfo.durationSeconds) : voiceInfo.words;
       captions = buildStyleCaptions(aligned, keywords, cfg.maxWordsPerPhrase ?? 9);
+    }
+
+    if (isHyperFramesStyle(styleId)) {
+      const hfSpec = {
+        engine: "hyperframes-v2",
+        styleId,
+        durationSeconds: solved.totalDuration,
+        sourceSha: analysis.sourceSha256,
+        voiceSha: voiceInfo?.outputPath && fs.existsSync(voiceInfo.outputPath) ? sha256File(voiceInfo.outputPath) : null,
+        productName: cfg.productName ?? plan.product ?? "",
+        script: variant.voice?.captionScript ?? variant.voice?.script ?? null,
+        copy: cfg.copy ?? {},
+        captions: captions ?? [],
+        cutout: Boolean(cfg.cutout),
+      };
+      const hfKey = sha256Text(JSON.stringify(hfSpec));
+      const cacheFile = path.join(remotionCacheDir, `hf-${styleId}-${hfKey}.mp4`);
+      const cutsCacheFile = path.join(remotionCacheDir, `hf-${styleId}-${hfKey}.cuts.json`);
+      if (fs.existsSync(cacheFile)) {
+        try {
+          const meta = await ffprobeJson(cacheFile);
+          if (meta.duration > 0) {
+            const cachedCuts = fs.existsSync(cutsCacheFile) ? (JSON.parse(fs.readFileSync(cutsCacheFile, "utf8")) as number[]) : undefined;
+            styledById.set(variant.id, {
+              path: cacheFile,
+              styleId,
+              durationSeconds: meta.duration,
+              captionsCount: hfSpec.captions.length,
+              cached: true,
+              visualEngine: "hyperframes",
+              cuts: cachedCuts,
+            });
+            console.log(`[Stage B: HyperFrames] Cache hit cho ${variant.id} (${styleId}, ${meta.duration.toFixed(2)}s)`);
+            continue;
+          }
+        } catch {
+          fs.rmSync(cacheFile, { force: true });
+        }
+      }
+
+      try {
+        console.log(`[Stage B: HyperFrames] Đang dựng ${variant.id} (${styleId}, ${solved.totalDuration}s, voice-beat sync)...`);
+        const rendered = await renderHyperFramesReel({
+          styleId,
+          durationSeconds: solved.totalDuration,
+          sourceVideoPath: sourcePath,
+          voiceAudioPath: voiceInfo?.outputPath ?? null,
+          productName: hfSpec.productName,
+          script: hfSpec.script,
+          copy: hfSpec.copy,
+          captions: hfSpec.captions,
+          cutout: hfSpec.cutout,
+          outputPath: cacheFile,
+        });
+        fs.writeFileSync(cutsCacheFile, JSON.stringify(rendered.cuts));
+        styledById.set(variant.id, {
+          path: cacheFile,
+          styleId,
+          durationSeconds: rendered.durationSeconds,
+          captionsCount: hfSpec.captions.length,
+          cached: false,
+          visualEngine: "hyperframes",
+          cuts: rendered.cuts,
+        });
+        console.log(`[Stage B: HyperFrames] ✓ ${variant.id} (${styleId}, ${rendered.durationSeconds}s, cuts: ${rendered.cuts.join("s, ")}s)`);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error(`[Stage B: HyperFrames] ✗ ${variant.id}: ${msg}`);
+        failedEarly.add(variant.id);
+        recordFailure(variant, recipeHash, "hyperframes", msg);
+      }
+      continue;
     }
 
     const reelSpec = {
@@ -1082,7 +1208,7 @@ async function renderFromPlan(
       try {
         const meta = await ffprobeJson(cacheFile);
         if (meta.duration > 0) {
-          styledById.set(variant.id, { path: cacheFile, styleId, durationSeconds: meta.duration, captionsCount: reelSpec.captions.length, cached: true });
+          styledById.set(variant.id, { path: cacheFile, styleId, durationSeconds: meta.duration, captionsCount: reelSpec.captions.length, cached: true, visualEngine: "remotion" });
           console.log(`[Stage B: Remotion] Cache hit cho ${variant.id} (${styleId}, ${meta.duration.toFixed(2)}s)`);
           continue;
         }
@@ -1094,7 +1220,7 @@ async function renderFromPlan(
     try {
       console.log(`[Stage B: Remotion] Đang render ${variant.id} (${styleId}, ${solved.totalDuration}s)...`);
       const rendered = await renderStyledReel({ ...reelSpec, outputPath: cacheFile, concurrency: 3 });
-      styledById.set(variant.id, { path: cacheFile, styleId, durationSeconds: rendered.durationSeconds, captionsCount: reelSpec.captions.length, cached: false });
+      styledById.set(variant.id, { path: cacheFile, styleId, durationSeconds: rendered.durationSeconds, captionsCount: reelSpec.captions.length, cached: false, visualEngine: "remotion" });
       console.log(`[Stage B: Remotion] ✓ ${variant.id} (${styleId}, ${rendered.durationSeconds}s)`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -1141,7 +1267,7 @@ async function renderFromPlan(
       const warnings = [...solved.warnings, ...(voiceInfo?.warnings ?? [])];
 
       const profile = resolveAudioProfileForStyle(styled.styleId, customRecipes);
-      const rawSfxList = Array.isArray(variant.sfx) ? variant.sfx : variant.autoSfx === false ? [] : profile.sfx(styled.durationSeconds);
+      const rawSfxList = Array.isArray(variant.sfx) ? variant.sfx : variant.autoSfx === false ? [] : profile.sfx(styled.durationSeconds, styled.cuts);
       const resolvedSfx = rawSfxList
         .map((c) => {
           const f = resolveSfxPath(c.sound, warnings);
@@ -1550,6 +1676,7 @@ async function runDoctor(): Promise<void> {
   const sfxCount = fs.existsSync(SFX_DIR) ? fs.readdirSync(SFX_DIR).filter((f) => f.endsWith(".wav")).length : 0;
   const musicCount = fs.existsSync(MUSIC_DIR) ? fs.readdirSync(MUSIC_DIR).filter((f) => f.endsWith(".wav")).length : 0;
   const customRecipes = loadCustomStyleRecipes(CUSTOM_STYLES_DIR);
+  const hf = await getHyperFramesStatus();
 
   console.log(
     JSON.stringify(
@@ -1559,6 +1686,12 @@ async function runDoctor(): Promise<void> {
         nodeVersion: process.version,
         ffmpeg,
         ffprobe,
+        hyperframes: {
+          installed: hf.available,
+          version: hf.version,
+          source: hf.source,
+          styles: [...HYPERFRAMES_STYLE_IDS],
+        },
         concat: { installed: Boolean(concatBin), path: concatBin, mode: concatBin ? "concat+editable-project" : "ffmpeg-fallback" },
         voiceStudio: { running: voice.ok, url: voice.url, voiceCount: voice.voices.length, voices: voice.voices.slice(0, 10).map((v) => ({ id: v.id, name: v.name, language: v.language, engine: v.engine })) },
         remotion: {
@@ -1577,7 +1710,7 @@ async function runDoctor(): Promise<void> {
 
 function buildQuickPlan(
   analysis: SourceAnalysis,
-  opts: { out: string; product: string; styles: StylePresetId[]; customRecipes: Map<string, CustomStyleRecipe>; voiceFile?: string | null; voiceScript?: string | null; language?: string; dualExport: boolean }
+  opts: { out: string; product: string; styles: StylePresetId[]; customRecipes: Map<string, CustomStyleRecipe>; voiceFile?: string | null; voiceScript?: string | null; language?: string; dualExport: boolean; cutout?: boolean }
 ): PlanDoc {
   const fourShots: RawShot[] = analysis.segments.map((s) => ({ role: s.role, start: s.start, end: s.end, speed: 1.0, snapToBoundaries: false }));
   return {
@@ -1591,6 +1724,7 @@ function buildQuickPlan(
       stylePreset: styleId,
       angle: resolveAudioProfileForStyle(styleId, opts.customRecipes).label,
       styleConfig: {
+        ...(opts.cutout ? { cutout: true } : {}),
         copy: {
           brandTag: opts.product,
           hookHeadline: opts.product,
@@ -1616,14 +1750,14 @@ async function main(): Promise<void> {
   if (!cmd || cmd === "--help" || cmd === "-h") {
     console.log(
       [
-        "One-Shot Video Studio (Portable 8-Style + Custom Reverse-Style Runner):",
+        "One-Shot Video Studio v2.0 (HyperFrames Pro + Remotion — 10 Built-in Styles + /reverse-style):",
         "  doctor:  node dist/runner.js doctor",
         "  styles:  node dist/runner.js styles",
         "  warmup:  node dist/runner.js warmup",
         "  reverse: node dist/runner.js reverse --ref <viral-video.mp4> --name <my-style-id> [--out <dir>] [--save]",
         "  prepare: node dist/runner.js prepare --input <video.mp4> --out <dir> [--frames 12]",
         "  render:  node dist/runner.js render --plan <plan.json> [--out <dir>] [--only v1,v2] [--resume] [--no-dual-export] [--engine auto|concat|ffmpeg]",
-        "  auto:    node dist/runner.js auto --input <video.mp4> --out <dir> --product <name> --styles quiet-luxury,blueprint-xray,kinetic-launch|all [--voice-file <rec.wav>]",
+        "  auto:    node dist/runner.js auto --input <video.mp4> --out <dir> --product <name> --styles creator-reel-editorial,high-energy-morph|all [--voice-file <rec.wav>] [--cutout]",
       ].join("\n")
     );
     return;
@@ -1705,7 +1839,7 @@ async function main(): Promise<void> {
     const out = path.resolve(getVal("--out") ?? getVal("-o") ?? path.join(path.dirname(absIn), `${path.parse(absIn).name}-styles`));
     const product = getVal("--product") ?? getVal("-p") ?? "Featured Product";
     const customRecipes = loadCustomStyleRecipes(CUSTOM_STYLES_DIR);
-    const stylesRaw = (getVal("--styles") ?? "quiet-luxury,apple-minimalist,real-native-ugc").split(",").map((s) => s.trim()).filter(Boolean);
+    const stylesRaw = (getVal("--styles") ?? "creator-reel-editorial,quiet-luxury,real-native-ugc").split(",").map((s) => s.trim()).filter(Boolean);
     const styles = stylesRaw.includes("all") ? [...BUILTIN_STYLE_PRESET_IDS] : stylesRaw.map((s) => validateStylePreset(s, customRecipes));
     const analysis = await prepareSource(absIn, out, 12);
     const plan = buildQuickPlan(analysis, {
@@ -1717,6 +1851,7 @@ async function main(): Promise<void> {
       voiceScript: getVal("--script") ?? null,
       language: getVal("--lang") ?? "vi",
       dualExport: !hasFlag("--no-dual-export"),
+      cutout: hasFlag("--cutout"),
     });
     const planPath = path.join(out, "plan.json");
     fs.writeFileSync(planPath, JSON.stringify(plan, null, 2));

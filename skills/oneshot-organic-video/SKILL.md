@@ -1,11 +1,11 @@
 ---
 name: oneshot-organic-video
-description: Portable Hybrid Agent-Director workflow to turn 1 one-shot product video into multi-channel organic TikTok/Reels/Shorts variants across 8 built-in visual design presets (Quiet Luxury, Apple Minimalist, Real Native UGC, Warm Analog Film, Clean Clinical, Bold Editorial Zine, Blueprint X-Ray, Kinetic Launch) plus any custom styles learned via `/reverse-style`.
+description: Portable Hybrid Agent-Director workflow (v2.0 — HyperFrames Pro GSAP + Remotion) turning 1 one-shot product video into multi-channel organic TikTok/Reels/Shorts variants across 10 built-in visual presets — headlined by Creator Reel Editorial (voice-beat auto-cuts, blur-pop kinetic type, warm serif & studio light sweep) and High-Energy 128 BPM Morph Launch — plus any custom styles learned via `/reverse-style`.
 ---
 
-# One-Shot Organic Video Studio (Portable 8-Style + Custom Style System)
+# One-Shot Organic Video Studio v2.0 (HyperFrames Pro + 10 Styles + Custom Style System)
 
-Act as **Creative Director + Visual QC**: analyze the user's one-shot video, align on which **Visual Design Preset(s)** fit their target social channels (from the 8 built-in presets or any saved custom style in `custom-styles/*.json`), craft authentic review scripts, optionally generate transparent stickers, and delegate deterministic rendering + `-14 LUFS` audio mixing + editable Concat project export to this plugin's self-contained runner.
+Act as **Creative Director + Visual QC**: analyze the user's one-shot video, pick the right **Visual Design Preset(s)** (preferring **`creator-reel-editorial`** for Beauty/Skincare/Lifestyle/Organic Reviews and **`high-energy-morph`** for Tech/Gadgets/Conversion Launches), craft authentic review scripts, and delegate deterministic rendering + `-14 LUFS` audio mixing + editable Concat project export to this plugin's self-contained runner.
 
 ```sh
 STUDIO_DIR="${ONESHOT_STUDIO_DIR:-$HOME/.gemini/config/plugins/oneshot-video-studio}"
@@ -13,22 +13,24 @@ STUDIO_DIR="${ONESHOT_STUDIO_DIR:-$HOME/.gemini/config/plugins/oneshot-video-stu
 
 ---
 
-## 8 Built-In Visual Design Presets (`variant.stylePreset`) + Custom Styles
+## 10 Built-In Visual Design Presets (`variant.stylePreset`) + Custom Styles
 
-Run `node "$STUDIO_DIR/dist/runner.js" styles` to see all 8 built-in styles plus any user-learned custom presets in `custom-styles/*.json`.
+Run `node "$STUDIO_DIR/dist/runner.js" styles` to see all 10 built-in styles plus any user-learned custom presets in `custom-styles/*.json`.
 
-| `stylePreset` | Visual Aesthetic & Footage Ratio | Best Social Channels & Niches | Auto Audio Profile | Optional Sticker PNG |
+| `stylePreset` | Engine & Visual Aesthetic | Best Social Channels & Niches | Auto Audio Profile | Optional Extras |
 | :--- | :--- | :--- | :--- | :--- |
-| **`quiet-luxury`** | **Quiet Luxury / Vogue Editorial** (`90% Real`): warm champagne grade, `1px` gold frame, *Cormorant Garamond* whisper serif, silky crossfades | **IG Reels · Pinterest** — Beauty, perfume, jewelry, decor | `luxury_ambient.wav` + subtle `sparkle` | No |
-| **`apple-minimalist`** | **Apple / Minimalist Studio** (`75% Real`): clean natural footage, frosted glass Bento spec cards (`blur(24px)`), crisp sans-serif | **YouTube Shorts · FB Reels · IG** — Tech, smart home, skincare, gifts | `minimal_studio.wav` + `click`/`pop` | No |
-| **`real-native-ugc`** | **Real Native UGC / Creator Diary** (`95% Real`): raw full-screen footage, brisk jump-cuts, native TikTok white pill hook, soft-shadow captions | **TikTok Organic · Reels Feed** — Authentic reviews, ad-averse feeds | **Pure voice only** (zero BGM, zero fake SFX) | No |
-| **`warm-analog-film`** | **Warm Lifestyle / Kodak Portra 35mm** (`85% Real`): warm film grade, delicate grain, `REC · PORTRA 400`, creamy Polaroid frame | **IG Reels · TikTok Lifestyle** — Coffee/matcha, kitchen, fashion, pets | `luxury_ambient.wav` + shutter `click` | No |
-| **`clean-clinical`** | **Clean Clinical / Dermatology Proof** (`65% Real`): sterile lab header, teal pointer line to product detail, split-screen + metric bar | **TikTok Skincare · FB Ads · Shorts** — Skincare, health, ergonomics | `minimal_studio.wav` + `click`/`pop`/`sparkle` | Yes (clean translucent illustration) |
-| **`bold-editorial-zine`** | **Bold Editorial Zine Collage** (`50% Real`): Cobalt blueprint × Acid Lime breather, torn paper edges, bold 3-tier type, Halftone stickers | **TikTok Gen Z · Shorts** — Gaming, PC/gadgets, pattern-interrupt warnings | `demo_upbeat.wav` + punchy `impact`/`whoosh`/`pop` | Yes (B&W Halftone torn-paper cutout) |
-| **`blueprint-xray`** | **Technical Blueprint / X-Ray Scan** (`75% Real`): glowing cyan laser wipe sweeps real footage into architectural Cobalt CAD schematic + spec callouts, then scans back to real footage | **YouTube Shorts · TikTok Tech & Home** — Appliances, beauty devices, lamps, gadgets | `minimal_studio.wav` + scanner `whoosh`/`click`/`sparkle` | Yes (CAD / X-Ray schematic PNG) |
-| **`kinetic-launch`** | **Kinetic Typography Launch Film** (`70% Real`): monochrome porcelain white / obsidian black bold kinetic title beats alternating with razor-sharp product macro shots (readable muted) | **Facebook Reels · YouTube Shorts · IG** — New product launches, conversion ads | `minimal_studio.wav` + rhythmic `impact`/`click` | No |
+| **`creator-reel-editorial`** *(Default #1)* | **HyperFrames Pro GSAP (`88% Real`)** — 5 dynamic framing cuts synced to exact voiceover pauses, physical camera punch-ins, box-free blur-pop kinetic type, warm editorial italic serif + sparkles `✦` + tilted macro video cards, studio blur-to-focus flash + masked char-by-char serif + diagonal light sweep, IG/TikTok safe-zone locked | **IG Reels · TikTok Beauty · FB Reels** — Skincare, cosmetics, fashion, lifestyle, authentic creator reviews | `luxury_ambient.wav` + cut-synced `whoosh`/`impact`/`pop`/`sparkle` | `styleConfig.cutout: true` for wide talking-head behind-head text |
+| **`high-energy-morph`** | **HyperFrames Pro GSAP (`68% Real`)** — 7-slat dark shutter reveal, colour flood + kinetic triplet + iris wipe, one-shape morphing pill → interactive meter card (cursor click), stretching tab comparison, spring stack fan-out → dot flood Launch End Card | **TikTok Tech & Gen Z · Shorts · FB Ads** — Gadgets, smart home, product launches, conversion hooks | `demo_upbeat.wav` + 10 beat-synced SFX (`impact`/`click`/`bloop`/`whoosh`) | Built-in interactive UI morphs |
+| **`quiet-luxury`** | **Remotion (`90% Real`)** — warm champagne grade, `1px` gold frame, *Cormorant Garamond* whisper serif, silky crossfades | **IG Reels · Pinterest** — Luxury beauty, perfume, jewelry, decor | `luxury_ambient.wav` + subtle `sparkle` | No |
+| **`apple-minimalist`** | **Remotion (`75% Real`)** — clean natural footage, frosted glass Bento spec cards (`blur(24px)`), crisp sans-serif | **YouTube Shorts · FB Reels · IG** — Tech, smart home, skincare, gifts | `minimal_studio.wav` + `click`/`pop` | No |
+| **`real-native-ugc`** | **Remotion (`95% Real`)** — raw full-screen footage, brisk jump-cuts, native TikTok white pill hook, soft-shadow captions | **TikTok Organic · Reels Feed** — Authentic reviews, ad-averse feeds | **Pure voice only** (zero BGM, zero fake SFX) | No |
+| **`warm-analog-film`** | **Remotion (`85% Real`)** — warm film grade, delicate grain, `REC · PORTRA 400`, creamy Polaroid frame | **IG Reels · TikTok Lifestyle** — Coffee/matcha, kitchen, fashion, pets | `luxury_ambient.wav` + shutter `click` | No |
+| **`clean-clinical`** | **Remotion (`65% Real`)** — sterile lab header, teal pointer line to product detail, split-screen + metric bar | **TikTok Skincare · FB Ads · Shorts** — Skincare, health, ergonomics | `minimal_studio.wav` + `click`/`pop`/`sparkle` | Optional sticker PNG |
+| **`bold-editorial-zine`** | **Remotion (`50% Real`)** — Cobalt blueprint × Acid Lime breather, torn paper edges, bold 3-tier type, Halftone stickers | **TikTok Gen Z · Shorts** — Gaming, PC/gadgets, pattern-interrupt warnings | `demo_upbeat.wav` + punchy `impact`/`whoosh`/`pop` | Optional Halftone PNG |
+| **`blueprint-xray`** | **Remotion (`75% Real`)** — cyan laser wipe sweeps real footage into architectural Cobalt CAD schematic + spec callouts | **YouTube Shorts · TikTok Tech & Home** — Appliances, devices, lamps | `minimal_studio.wav` + scanner `whoosh`/`click`/`sparkle` | Optional schematic PNG |
+| **`kinetic-launch`** | **Remotion (`70% Real`)** — monochrome porcelain white / obsidian black kinetic title beats alternating with product macro | **Facebook Reels · YouTube Shorts** — Muted-feed hooks, retargeting | `minimal_studio.wav` + rhythmic `impact`/`click` | No |
 
-*Want a 9th style cloned from a viral TikTok/Reel?* Use the companion **`reverse-style`** skill in this same plugin (`node "$STUDIO_DIR/dist/runner.js" reverse --ref <video.mp4> --name <my-style> --save`).
+*Want another style cloned from any viral TikTok/Reel?* Use the companion **`reverse-style`** skill in this same plugin (`node "$STUDIO_DIR/dist/runner.js" reverse --ref <video.mp4> --name <my-style> --save`).
 
 ---
 
@@ -41,7 +43,8 @@ node "$STUDIO_DIR/dist/runner.js" doctor
 
 Check:
 - `ffmpeg` & `ffprobe` are `true`.
-- `concat.installed`: `true` builds editable `concat-project/` via Concat `v0.2.14+`; `false` automatically uses the FFmpeg fallback (all 8 + custom styles still work identically!).
+- `hyperframes.installed`: `true` enables the **v2.0 HyperFrames Pro GSAP engine** (`creator-reel-editorial`, `high-energy-morph`). If `false`, run `npx skills add heygen-com/hyperframes` (or `npm i -g hyperframes`).
+- `concat.installed`: `true` builds editable `concat-project/` via Concat `v0.2.14+`; `false` automatically uses the FFmpeg fallback (all 10 + custom styles still work identically!).
 - `voiceStudio.running`: lists real voice `id`s on the machine. If offline, either start `voice-studio` (`./start.sh`) or pass a pre-recorded audio file (`voice: { provider: "file", file: "/abs/path/to/recording.wav" }`).
 
 ---

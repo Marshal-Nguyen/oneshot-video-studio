@@ -1,9 +1,9 @@
 {
   "name": "oneshot-video-studio",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Portable One-Shot -> 8-Style + Reverse-Style Multi-Channel Organic Video Studio (Remotion + Voice Studio + Concat + FFmpeg Fallback)",
+  "description": "Portable One-Shot -> HyperFrames Pro + Remotion 10-Style & Reverse-Style Multi-Channel Organic Video Studio",
   "bin": {
     "oneshot-studio": "./dist/runner.js"
   },

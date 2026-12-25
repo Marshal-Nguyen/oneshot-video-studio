@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { detectVoiceBeatCuts, isHyperFramesStyle } from "./hyperframes.js";
 import {
   STYLE_AUDIO_PROFILES,
   STYLE_PRESET_IDS,
@@ -12,19 +13,32 @@ import {
 } from "./runner.js";
 import type { CustomStyleRecipe } from "./styles/presets.js";
 
-describe("oneshot-video-studio portable runner (v1.1 — 8 styles + custom recipes)", () => {
-  it("validates variant IDs, all 8 built-in style presets, and custom reverse-engineered recipes", () => {
-    expect(validateVariantId("v1-ig-luxury")).toBe("v1-ig-luxury");
+describe("oneshot-video-studio portable runner (v2.0 — HyperFrames Pro + 10 styles + custom recipes)", () => {
+  it("validates variant IDs, all 10 built-in style presets, HyperFrames routing, and custom reverse-engineered recipes", async () => {
+    expect(validateVariantId("v1-ig-editorial")).toBe("v1-ig-editorial");
     expect(() => validateVariantId("../escape")).toThrow();
-    expect(STYLE_PRESET_IDS).toHaveLength(8);
+    expect(STYLE_PRESET_IDS).toHaveLength(10);
+    expect(STYLE_PRESET_IDS).toContain("creator-reel-editorial");
+    expect(STYLE_PRESET_IDS).toContain("high-energy-morph");
     expect(STYLE_PRESET_IDS).toContain("blueprint-xray");
     expect(STYLE_PRESET_IDS).toContain("kinetic-launch");
+
+    expect(isHyperFramesStyle("creator-reel-editorial")).toBe(true);
+    expect(isHyperFramesStyle("high-energy-morph")).toBe(true);
+    expect(isHyperFramesStyle("quiet-luxury")).toBe(false);
+
+    const fallbackCuts = await detectVoiceBeatCuts(null, 15.0);
+    expect(fallbackCuts).toHaveLength(4);
+    expect(fallbackCuts[0]).toBeLessThan(fallbackCuts[1]);
+    expect(fallbackCuts[1]).toBeLessThan(fallbackCuts[2]);
+    expect(fallbackCuts[2]).toBeLessThan(fallbackCuts[3]);
 
     for (const id of STYLE_PRESET_IDS) {
       expect(validateStylePreset(id)).toBe(id);
       expect(STYLE_AUDIO_PROFILES[id]).toBeDefined();
     }
     expect(STYLE_AUDIO_PROFILES["real-native-ugc"].bgmFile).toBeNull();
+    expect(STYLE_AUDIO_PROFILES["creator-reel-editorial"].sfx(15, fallbackCuts).length).toBeGreaterThanOrEqual(6);
     expect(() => validateStylePreset("invalid-preset")).toThrow();
 
     // Custom recipe validation & audio routing

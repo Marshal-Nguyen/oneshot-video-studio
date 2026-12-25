@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 export const BUILTIN_STYLE_PRESET_IDS = [
+  "creator-reel-editorial",
+  "high-energy-morph",
   "quiet-luxury",
   "apple-minimalist",
   "real-native-ugc",
@@ -14,7 +16,7 @@ export const BUILTIN_STYLE_PRESET_IDS = [
 
 export type BuiltinStylePresetId = (typeof BUILTIN_STYLE_PRESET_IDS)[number];
 
-/** Backwards-compatible alias for all 8 built-in presets */
+/** Backwards-compatible alias for all 10 built-in presets */
 export const STYLE_PRESET_IDS = BUILTIN_STYLE_PRESET_IDS;
 export type StylePresetId = BuiltinStylePresetId | (string & {});
 
@@ -22,11 +24,12 @@ export interface StylePresetMeta {
   id: string;
   name: string;
   vibe: string;
+  engine?: "hyperframes" | "remotion";
   footageToMotionRatio: string;
   recommendedChannels: string[];
   recommendedNiches: string[];
   defaultBgmMood: "luxury" | "minimal" | "upbeat" | "none";
-  defaultSfxMode: "whisper" | "minimal" | "none" | "shutter" | "clinical" | "punchy" | "scanner" | "kinetic";
+  defaultSfxMode: "whisper" | "minimal" | "none" | "shutter" | "clinical" | "punchy" | "scanner" | "kinetic" | "editorial" | "morph";
   supportsStickerAsset: boolean;
   isCustom?: boolean;
 }
@@ -75,6 +78,30 @@ export interface CustomStyleRecipe {
 }
 
 export const STYLE_PRESETS: Record<BuiltinStylePresetId, StylePresetMeta> = {
+  "creator-reel-editorial": {
+    id: "creator-reel-editorial",
+    name: "Creator Reel Editorial (HyperFrames Pro — Khuyên dùng Mỹ phẩm & Lifestyle)",
+    vibe: "Lõi dựng HyperFrames GSAP chuẩn editor Reels thật: cắt 5 nhịp khớp đúng khoảng nghỉ voiceover, punch-in camera, chữ blur-pop tự do không đóng hộp, 3 sắc thái chuyển mượt (Bold Kinetic → Cool Girl Warm Serif vàng bơ + thẻ video nghiêng nổi → Cool Dude Studio ánh sáng quét chéo), chuẩn khung an toàn IG/TikTok",
+    engine: "hyperframes",
+    footageToMotionRatio: "88% Real / 12% Motion",
+    recommendedChannels: ["Instagram Reels", "TikTok Organic", "Facebook Reels"],
+    recommendedNiches: ["Mỹ phẩm / Skincare", "Thời trang", "Lifestyle", "Review chân thực cao cấp"],
+    defaultBgmMood: "luxury",
+    defaultSfxMode: "editorial",
+    supportsStickerAsset: false,
+  },
+  "high-energy-morph": {
+    id: "high-energy-morph",
+    name: "High-Energy 128 BPM Morph Launch (HyperFrames Pro — Tech & Chuyển đổi)",
+    vibe: "Lõi dựng HyperFrames GSAP nhịp nhanh: màn trập 7 lá mở cảnh, đập màu tràn khung, viên thuốc tự biến hình theo cú click chuột thành thẻ đo tiến độ, thanh tab co giãn so sánh, chồng thẻ bung lò xo & kết màn Launch Card",
+    engine: "hyperframes",
+    footageToMotionRatio: "68% Real / 32% Motion",
+    recommendedChannels: ["TikTok Tech & Gen Z", "YouTube Shorts", "Facebook Reels Ads"],
+    recommendedNiches: ["Đồ công nghệ / Gadget", "Gia dụng thông minh", "Ra mắt sản phẩm mới", "Video chốt chuyển đổi"],
+    defaultBgmMood: "upbeat",
+    defaultSfxMode: "morph",
+    supportsStickerAsset: false,
+  },
   "quiet-luxury": {
     id: "quiet-luxury",
     name: "Quiet Luxury / Vogue Editorial",

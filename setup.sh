@@ -26,6 +26,14 @@ if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; 
 fi
 echo "✓ ffmpeg & ffprobe đã sẵn sàng"
 
+# 2b. Check HyperFrames CLI (required for v2.0 flagship HyperFrames Pro styles: creator-reel-editorial, high-energy-morph)
+if [ -f "${HOME}/.gemini/config/skills/hyperframes/scripts/plugin-cli.mjs" ] || [ -f "${HOME}/.claude/skills/hyperframes/scripts/plugin-cli.mjs" ] || command -v hyperframes >/dev/null 2>&1; then
+  echo "✓ HyperFrames CLI đã sẵn sàng (chế độ dựng Pro GSAP)"
+else
+  echo "ℹ️  Chưa phát hiện HyperFrames CLI (cần cho 2 phong cách Pro: creator-reel-editorial & high-energy-morph)."
+  echo "    Cài nhanh bằng 1 lệnh: npx skills add heygen-com/hyperframes   (hoặc: npm i -g hyperframes)"
+fi
+
 # 3. Install dependencies, compile TypeScript & warm up Remotion bundle
 cd "$ROOT"
 echo "→ Cài thư viện npm..."
@@ -50,4 +58,4 @@ npm run doctor
 
 echo ""
 echo "✅ Hoàn tất! Bạn có thể dùng ngay trong Antigravity:"
-echo "   \"Dùng skill oneshot-organic-video, biến video này thành bản Quiet Luxury cho IG và Real Native UGC cho TikTok\""
+echo "   \"Dùng skill oneshot-organic-video, biến video này thành bản Creator Reel Editorial cho IG/TikTok và High-Energy Morph cho Shorts\""
