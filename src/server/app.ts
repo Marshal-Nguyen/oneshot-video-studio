@@ -122,14 +122,59 @@ function detectClientTag(headerVal: string | undefined): ClientTag {
   return "claude";
 }
 
-function isRemoteRequest(c: Context): boolean {
-  const fwd = c.req.header("x-forwarded-for") || c.req.header("cf-connecting-ip") || c.req.header("forwarded");
-  if (fwd) return true;
-  const host = (c.req.header("host") ?? "").toLowerCase();
-  if (host && !host.startsWith("127.0.0.1") && !host.startsWith("localhost") && !host.startsWith("[::1]")) {
-    return true;
+function extractHostName(hostHeader: string): string {
+  const h = hostHeader.trim().toLowerCase();
+  if (!h) return "";
+  if (h.startsWith("[")) {
+    const end = h.indexOf("]");
+    return end > 0 ? h.slice(1, end) : h;
   }
+  return h.split(":")[0] ?? "";
+}
+
+function isLoopbackHost(hostHeader: string): boolean {
+  const name = extractHostName(hostHeader);
+  return !name || name === "127.0.0.1" || name === "localhost" || name === "::1";
+}
+
+function isPrivateLanHost(hostHeader: string): boolean {
+  const name = extractHostName(hostHeader);
+  if (!name) return false;
+  if (name.endsWith(".local")) return true;
+  if (/^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(name)) return true;
+  if (/^192\.168\.\d{1,3}\.\d{1,3}$/.test(name)) return true;
+  const m172 = /^172\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(name);
+  if (m172 && Number(m172[1]) >= 16 && Number(m172[1]) <= 31) return true;
   return false;
+}
+
+export function getLanIPv4Addresses(): string[] {
+  const nets = os.networkInterfaces();
+  const out: string[] = [];
+  for (const list of Object.values(nets)) {
+    for (const addr of list ?? []) {
+      if (addr.family === "IPv4" && !addr.internal && isPrivateLanHost(addr.address)) {
+        if (!out.includes(addr.address)) out.push(addr.address);
+      }
+    }
+  }
+  return out;
+}
+
+function hasProxyHeaders(c: Context): boolean {
+  return Boolean(c.req.header("x-forwarded-for") || c.req.header("cf-connecting-ip") || c.req.header("forwarded"));
+}
+
+function isDirectLanRequest(c: Context): boolean {
+  if (hasProxyHeaders(c)) return false;
+  const host = c.req.header("host") ?? "";
+  return isPrivateLanHost(host);
+}
+
+function isRemoteRequest(c: Context): boolean {
+  if (hasProxyHeaders(c)) return true;
+  const host = c.req.header("host") ?? "";
+  return !isLoopbackHost(host);
 }
 
 export function createStudioApp(opts: {
@@ -137,23 +182,34 @@ export function createStudioApp(opts: {
   queue: StudioQueue;
   port: number;
   localToken: string;
+  allowLan?: boolean;
 }): Hono {
-  const { store, queue, port, localToken } = opts;
-  const baseUrl = `http://127.0.0.1:${port}`;
+  const { store, queue, port, localToken, allowLan = false } = opts;
+  const defaultBaseUrl = `http://127.0.0.1:${port}`;
   const app = new Hono();
 
+  const getOrigin = (c: Context): string => {
+    const host = c.req.header("host")?.trim();
+    if (!host) return defaultBaseUrl;
+    const protoHeader = (c.req.header("x-forwarded-proto") ?? "").split(",")[0]?.trim().toLowerCase();
+    const isHttps = protoHeader === "https" || (!isLoopbackHost(host) && !isPrivateLanHost(host) && hasProxyHeaders(c));
+    return `${isHttps ? "https" : "http"}://${host}`;
+  };
+
   // ── Security / Auth Guard for Remote or Tunneled Requests ──
-  const verifyAuth = (c: Context): { ok: boolean; isRemote: boolean } => {
+  const verifyAuth = (c: Context): { ok: boolean; isRemote: boolean; isLan: boolean } => {
     const remote = isRemoteRequest(c);
-    if (!remote) return { ok: true, isRemote: false };
+    if (!remote) return { ok: true, isRemote: false, isLan: false };
+    const lan = isDirectLanRequest(c);
+    if (allowLan && lan) return { ok: true, isRemote: false, isLan: true };
     const auth = c.req.header("authorization") ?? "";
     const raw = auth.startsWith("Bearer ") ? auth.slice(7).trim() : (c.req.query("token") ?? "").trim();
-    if (!raw) return { ok: false, isRemote: true };
+    if (!raw) return { ok: false, isRemote: true, isLan: lan };
     if (raw === localToken || (process.env.STUDIO_AUTH_TOKEN && raw === process.env.STUDIO_AUTH_TOKEN)) {
-      return { ok: true, isRemote: true };
+      return { ok: true, isRemote: true, isLan: lan };
     }
     const verified = store.verifyApiToken(raw);
-    return { ok: Boolean(verified), isRemote: true };
+    return { ok: Boolean(verified), isRemote: true, isLan: lan };
   };
 
   app.use("/api/*", async (c, next) => {
@@ -188,10 +244,11 @@ export function createStudioApp(opts: {
       }
       return c.json({
         name: "oneshot-video-studio",
-        version: "3.0.0",
+        version: "4.0.0",
         transport: "streamable-http",
         endpoint: "/mcp",
-        studioUrl: baseUrl,
+        studioUrl: getOrigin(c),
+        lanEnabled: allowLan,
       });
     }
 
@@ -199,7 +256,7 @@ export function createStudioApp(opts: {
     if (!ok) return c.json({ error: "Unauthorized MCP request — provide Authorization: Bearer <token>" }, 401);
 
     const clientTag = detectClientTag(c.req.header("x-studio-client") ?? c.req.header("user-agent"));
-    const reqOrigin = isRemote && c.req.header("host") ? `https://${c.req.header("host")}` : baseUrl;
+    const reqOrigin = getOrigin(c);
 
     const mcpServer = createStudioMcpServer({
       store,
@@ -223,12 +280,28 @@ export function createStudioApp(opts: {
 
   // ── System / Health / Doctor / Stats ──
   app.get("/api/v1/health", (c) =>
-    c.json({ ok: true, version: "3.0.0", port, activeJobs: queue.getActiveCount(), uptimeSec: Math.round(process.uptime()) })
+    c.json({
+      ok: true,
+      version: "4.0.0",
+      port,
+      lanEnabled: allowLan,
+      lanUrls: allowLan ? getLanIPv4Addresses().map((ip) => `http://${ip}:${port}`) : [],
+      activeJobs: queue.getActiveCount(),
+      uptimeSec: Math.round(process.uptime()),
+    })
   );
 
   app.get("/api/v1/doctor", async (c) => {
     const report = await getDoctorReport();
-    return c.json({ ...report, studioUrl: baseUrl, activeJobs: queue.getActiveCount(), stats: store.getStats() });
+    const lanUrls = allowLan ? getLanIPv4Addresses().map((ip) => `http://${ip}:${port}`) : [];
+    return c.json({
+      ...report,
+      studioUrl: getOrigin(c),
+      lanEnabled: allowLan,
+      lanUrls,
+      activeJobs: queue.getActiveCount(),
+      stats: store.getStats(),
+    });
   });
 
   app.get("/api/v1/stats", (c) => c.json(store.getStats()));
@@ -271,7 +344,7 @@ export function createStudioApp(opts: {
   // ── Style Library & /reverse-style ──
   app.get("/api/v1/styles", (c) => {
     const styles = buildStylesList(
-      { store, queue, baseUrl },
+      { store, queue, baseUrl: getOrigin(c) },
       {
         engine: c.req.query("engine") || undefined,
         channel: c.req.query("channel") || undefined,
@@ -321,7 +394,7 @@ export function createStudioApp(opts: {
       queue.log(`Reverse-engineered style '${cleanId}' (${analysis.pacing} pacing)`, { level: "success" });
       return c.json({
         ...analysis,
-        refGridUrl: row.ref_grid_path ? `${baseUrl}/media/styles/${cleanId}/ref_grid.jpg` : null,
+        refGridUrl: row.ref_grid_path ? `${getOrigin(c)}/media/styles/${cleanId}/ref_grid.jpg` : null,
       });
     } catch (err) {
       return c.json({ error: err instanceof Error ? err.message : String(err) }, 500);
@@ -460,7 +533,7 @@ export function createStudioApp(opts: {
         ok: true,
         cached,
         elapsedMs: Date.now() - t0,
-        audioUrl: `${baseUrl}/media/voice-previews/${fileName}`,
+        audioUrl: `${getOrigin(c)}/media/voice-previews/${fileName}`,
       });
     } catch (err) {
       return c.json({ error: err instanceof Error ? err.message : String(err) }, 500);
@@ -469,6 +542,7 @@ export function createStudioApp(opts: {
 
   // ── Projects & Variants ──
   app.get("/api/v1/projects", (c) => {
+    const origin = getOrigin(c);
     const rows = store.listProjects({
       status: c.req.query("status") || "all",
       clientTag: c.req.query("client") || "all",
@@ -476,7 +550,7 @@ export function createStudioApp(opts: {
       limit: Number(c.req.query("limit") ?? 50),
     });
     const projects = rows.map((p) => {
-      const variants = store.listVariants(p.id).map((v) => formatVariantDto(v, baseUrl));
+      const variants = store.listVariants(p.id).map((v) => formatVariantDto(v, origin));
       return {
         id: p.id,
         name: p.name,
@@ -486,7 +560,7 @@ export function createStudioApp(opts: {
         tags: JSON.parse(p.tags_json || "[]") as string[],
         status: p.status,
         stages: JSON.parse(p.stages_json || '{"voice":0,"visual":0,"mix":0,"qc":0}'),
-        qcSheetUrl: p.qc_sheet_path && fs.existsSync(p.qc_sheet_path) ? `${baseUrl}/media/projects/${p.id}/qc_sheet.png` : null,
+        qcSheetUrl: p.qc_sheet_path && fs.existsSync(p.qc_sheet_path) ? `${origin}/media/projects/${p.id}/qc_sheet.png` : null,
         variants,
         createdAt: p.created_at,
         updatedAt: p.updated_at,
@@ -577,9 +651,10 @@ export function createStudioApp(opts: {
   });
 
   app.get("/api/v1/projects/:id", (c) => {
+    const origin = getOrigin(c);
     const p = store.getProject(c.req.param("id"));
     if (!p) return c.json({ error: "Project not found" }, 404);
-    const variants = store.listVariants(p.id).map((v) => formatVariantDto(v, baseUrl));
+    const variants = store.listVariants(p.id).map((v) => formatVariantDto(v, origin));
     return c.json({
       project: {
         id: p.id,
@@ -590,7 +665,7 @@ export function createStudioApp(opts: {
         tags: JSON.parse(p.tags_json || "[]"),
         status: p.status,
         stages: JSON.parse(p.stages_json || "{}"),
-        qcSheetUrl: p.qc_sheet_path && fs.existsSync(p.qc_sheet_path) ? `${baseUrl}/media/projects/${p.id}/qc_sheet.png` : null,
+        qcSheetUrl: p.qc_sheet_path && fs.existsSync(p.qc_sheet_path) ? `${origin}/media/projects/${p.id}/qc_sheet.png` : null,
         createdAt: p.created_at,
         updatedAt: p.updated_at,
       },
@@ -608,7 +683,7 @@ export function createStudioApp(opts: {
     const updated = store.setVariantApproval(c.req.param("id"), Boolean(body.approved), body.note);
     if (!updated) return c.json({ error: "Variant not found" }, 404);
     queue.emit("variant_updated", updated);
-    return c.json(formatVariantDto(updated, baseUrl));
+    return c.json(formatVariantDto(updated, getOrigin(c)));
   });
 
   // ── 2-Tier Voice Swap Endpoints ──
@@ -714,10 +789,14 @@ export function createStudioApp(opts: {
 
   // ── MCP 1-Click Setup Config Generator (Claude / Gemini / ChatGPT) ──
   app.get("/api/v1/mcp/configs", (c) => {
+    const origin = getOrigin(c);
     const stdioScript = path.join(PACKAGE_ROOT, "dist/mcp/stdio.js");
+    const lanUrls = allowLan ? getLanIPv4Addresses().map((ip) => `http://${ip}:${port}`) : [];
     return c.json({
-      studioUrl: baseUrl,
-      httpMcpUrl: `${baseUrl}/mcp`,
+      studioUrl: origin,
+      httpMcpUrl: `${origin}/mcp`,
+      lanEnabled: allowLan,
+      lanUrls,
       stdioScript,
       claudeDesktopJson: JSON.stringify(
         {
@@ -731,7 +810,7 @@ export function createStudioApp(opts: {
         null,
         2
       ),
-      claudeCodeCmd: `claude mcp add --transport http oneshot-video-studio ${baseUrl}/mcp`,
+      claudeCodeCmd: `claude mcp add --transport http oneshot-video-studio ${origin}/mcp`,
       geminiAntigravityJson: JSON.stringify(
         {
           mcpServers: {
@@ -745,7 +824,7 @@ export function createStudioApp(opts: {
         2
       ),
       chatgptSetup: {
-        tunnelCommand: `cloudflared tunnel --url ${baseUrl}`,
+        tunnelCommand: `cloudflared tunnel --url ${defaultBaseUrl}`,
         mcpPath: "/mcp",
         authHeader: "Authorization: Bearer <your-generated-token>",
       },
@@ -815,7 +894,7 @@ export function createStudioApp(opts: {
       return serveRangeFile(c, indexHtml);
     }
     return c.html(
-      `<!doctype html><html><body style="font-family:system-ui;padding:40px"><h2>One-Shot Video Studio v3.0</h2><p>UI bundle chưa build. Chạy <code>npm run build:ui</code> rồi tải lại trang.</p><p>MCP endpoint sẵn sàng tại <code>${baseUrl}/mcp</code></p></body></html>`
+      `<!doctype html><html><body style="font-family:system-ui;padding:40px"><h2>One-Shot Video Studio v4.0</h2><p>UI bundle chưa build. Chạy <code>npm run build:ui</code> rồi tải lại trang.</p><p>MCP endpoint sẵn sàng tại <code>${getOrigin(c)}/mcp</code></p></body></html>`
     );
   });
 

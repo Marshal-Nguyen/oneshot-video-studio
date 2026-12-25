@@ -1087,6 +1087,20 @@ export const App: React.FC = () => {
                       <span className="text-[var(--text-muted)]">Studio Daemon URL</span>
                       <code className="font-mono text-[#5E4FF5] font-semibold">{doctor?.studioUrl ?? "http://127.0.0.1:17510"}</code>
                     </div>
+                    <div className="flex justify-between items-start gap-4 py-2 border-b border-[var(--border-subtle)]">
+                      <span className="text-[var(--text-muted)]">Mạng LAN (Team Access)</span>
+                      {doctor?.lanEnabled && doctor.lanUrls && doctor.lanUrls.length > 0 ? (
+                        <div className="text-right space-y-1">
+                          {doctor.lanUrls.map((u) => (
+                            <div key={u}>
+                              <code className="font-mono text-[#059669] font-bold">{u}</code>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-[var(--text-muted)]">Chỉ máy cục bộ (chạy <code className="font-mono">npm run studio:lan</code> để mở LAN)</span>
+                      )}
+                    </div>
                     <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
                       <span className="text-[var(--text-muted)]">Node.js Runtime</span>
                       <code className="font-mono">{doctor?.nodeVersion ?? "v22+"}</code>

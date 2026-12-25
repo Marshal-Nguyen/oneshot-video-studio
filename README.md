@@ -26,6 +26,9 @@ cd oneshot-video-studio
 
 # Khởi chạy ĐỒNG THỜI Studio UI (:17510) + Embedded Voice Studio (:17493) + Universal MCP
 npm run studio -- --open
+
+# Mở ra toàn bộ mạng LAN để các máy cùng Wi-Fi/mạng nội bộ truy cập Web UI & MCP:
+npm run studio:lan
 ```
 
 ### Các tuỳ chọn của `./setup.sh`

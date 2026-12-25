@@ -103,6 +103,8 @@ export interface DoctorReport {
   ffmpeg: boolean;
   ffprobe: boolean;
   studioUrl: string;
+  lanEnabled?: boolean;
+  lanUrls?: string[];
   activeJobs: number;
   hyperframes: { installed: boolean; version: string | null; source: string | null; styles: string[] };
   concat: { installed: boolean; path: string | null; mode: string };

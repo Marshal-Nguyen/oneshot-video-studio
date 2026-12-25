@@ -248,6 +248,32 @@ describe("oneshot-video-studio v3.0 — StudioStore, 2-Tier Voice Swap & Univers
 
       store.revokeApiToken(createdToken.id);
       expect(store.verifyApiToken(createdToken.token)).toBeNull();
+
+      // 5. LAN mode (allowLan: true) allows direct RFC1918 LAN requests & rewrites media/MCP URLs,
+      //    while STILL blocking tunneled/public remote hosts without Bearer token!
+      const lanApp = createStudioApp({ store, queue, port: 17510, localToken: "local-dev-secret", allowLan: true });
+      const lanProjects = await lanApp.request("http://192.168.88.7:17510/api/v1/projects", {
+        headers: { Host: "192.168.88.7:17510" },
+      });
+      expect(lanProjects.status).toBe(200);
+
+      const lanConfigs = await lanApp.request("http://192.168.88.7:17510/api/v1/mcp/configs", {
+        headers: { Host: "192.168.88.7:17510" },
+      });
+      expect(lanConfigs.status).toBe(200);
+      const lanConfigsJson = (await lanConfigs.json()) as { studioUrl: string; httpMcpUrl: string };
+      expect(lanConfigsJson.studioUrl).toBe("http://192.168.88.7:17510");
+      expect(lanConfigsJson.httpMcpUrl).toBe("http://192.168.88.7:17510/mcp");
+
+      // Public domain or proxied request MUST still fail with 401 even in LAN mode
+      const lanPublicBlocked = await lanApp.request("https://demo.trycloudflare.com/api/v1/projects", {
+        headers: { Host: "demo.trycloudflare.com" },
+      });
+      expect(lanPublicBlocked.status).toBe(401);
+      const lanProxiedBlocked = await lanApp.request("http://192.168.88.7:17510/api/v1/projects", {
+        headers: { Host: "192.168.88.7:17510", "X-Forwarded-For": "203.0.113.5" },
+      });
+      expect(lanProxiedBlocked.status).toBe(401);
     } finally {
       store.close();
       rmSync(tmpDir, { recursive: true, force: true });

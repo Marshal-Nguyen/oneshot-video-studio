@@ -17,6 +17,7 @@
     "typecheck:ui": "tsc -p tsconfig.ui.json --noEmit",
     "dev:ui": "vite",
     "studio": "node ./dist/server/index.js",
+    "studio:lan": "node ./dist/server/index.js --lan",
     "studio:no-voice": "node ./dist/server/index.js --no-voice",
     "mcp": "node ./dist/mcp/stdio.js",
     "export-voices": "node ./dist/runner.js export-voices",
