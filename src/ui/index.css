@@ -1,48 +1,149 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #F5F6FC;
-  --bg-sidebar: #EEF0FA;
+  --bg-canvas: #F4F5FC;
+  --bg-sidebar: #F2F3FB;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F2F3FA;
-  --bg-console: #141626;
-  --border-hairline: #E2E5F2;
-  --border-control: #8388A8;
-  --text-primary: #18182B;
-  --text-secondary: #474B66;
-  --text-muted: #5C617D;
-  --accent-primary: #4F46E5;
-  --accent-hover: #4338CA;
+  --bg-glass: rgba(255, 255, 255, 0.84);
+  --bg-subtle: #F1F2FA;
+  --bg-console: #16182D;
+  --border-subtle: rgba(124, 134, 196, 0.17);
+  --border-hairline: rgba(124, 134, 196, 0.16);
+  --border-control: rgba(124, 134, 196, 0.30);
+  --text-primary: #171832;
+  --text-secondary: #484C6E;
+  --text-muted: #70759A;
+  --accent-primary: #5B4CF5;
+  --accent-hover: #4A3CE0;
+  --shadow-card: 0 10px 30px -12px rgba(79, 70, 229, 0.12), 0 2px 6px rgba(15, 23, 42, 0.03);
+  --shadow-elevated: 0 18px 42px -16px rgba(79, 70, 229, 0.18), 0 4px 12px rgba(15, 23, 42, 0.04);
+  --shadow-accent: 0 10px 22px -8px rgba(91, 76, 245, 0.52);
 }
 
 .dark {
-  --bg-canvas: #0F111E;
-  --bg-sidebar: #141728;
-  --bg-surface: #1A1E33;
-  --bg-subtle: #222742;
-  --bg-console: #0B0D18;
-  --border-hairline: #2B3152;
-  --border-control: #6C7399;
-  --text-primary: #F1F3FA;
-  --text-secondary: #CBD0E6;
-  --text-muted: #9BA2C4;
-  --accent-primary: #6366F1;
-  --accent-hover: #818CF8;
+  --bg-canvas: #0D0F1C;
+  --bg-sidebar: #121527;
+  --bg-surface: #181C33;
+  --bg-glass: rgba(24, 28, 51, 0.82);
+  --bg-subtle: #202544;
+  --bg-console: #0B0D19;
+  --border-subtle: rgba(148, 163, 224, 0.14);
+  --border-hairline: rgba(148, 163, 224, 0.14);
+  --border-control: rgba(148, 163, 224, 0.28);
+  --text-primary: #F2F4FC;
+  --text-secondary: #C5CAE6;
+  --text-muted: #8E95BC;
+  --accent-primary: #7C6FF7;
+  --accent-hover: #8E82FA;
+  --shadow-card: 0 12px 32px -12px rgba(0, 0, 0, 0.48), 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-elevated: 0 20px 44px -14px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-accent: 0 10px 24px -8px rgba(124, 111, 247, 0.5);
 }
 
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: "Plus Jakarta Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
   scroll-padding-top: 76px;
 }
 
+/* Luminous atmospheric backdrop matching the soft lavender-silk Studio aesthetic */
+.studio-bg-mesh {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse 68% 42% at 32% 0%, rgba(165, 154, 255, 0.22) 0%, rgba(196, 181, 253, 0.08) 48%, transparent 76%),
+    radial-gradient(ellipse 52% 40% at 88% 8%, rgba(147, 197, 253, 0.18) 0%, transparent 68%),
+    radial-gradient(ellipse 46% 36% at 12% 96%, rgba(167, 139, 250, 0.14) 0%, transparent 72%);
+}
+
+.dark .studio-bg-mesh {
+  background-image:
+    radial-gradient(ellipse 68% 42% at 32% 0%, rgba(99, 102, 241, 0.18) 0%, transparent 72%),
+    radial-gradient(ellipse 52% 40% at 88% 8%, rgba(56, 189, 248, 0.10) 0%, transparent 66%);
+}
+
+.studio-sidebar-mesh {
+  background-color: var(--bg-sidebar);
+  background-image:
+    radial-gradient(ellipse 140% 50% at 20% 92%, rgba(167, 139, 250, 0.24) 0%, rgba(196, 181, 253, 0.08) 52%, transparent 80%),
+    radial-gradient(ellipse 120% 40% at 90% 60%, rgba(129, 140, 248, 0.14) 0%, transparent 75%);
+}
+
+.dark .studio-sidebar-mesh {
+  background-image:
+    radial-gradient(ellipse 140% 50% at 20% 92%, rgba(99, 102, 241, 0.20) 0%, transparent 75%);
+}
+
+.studio-hero-mesh {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 55% 85% at 62% 28%, rgba(139, 92, 246, 0.18) 0%, transparent 72%),
+    radial-gradient(ellipse 45% 75% at 16% 18%, rgba(196, 181, 253, 0.26) 0%, transparent 70%),
+    radial-gradient(ellipse 45% 80% at 92% 88%, rgba(147, 197, 253, 0.22) 0%, transparent 72%),
+    linear-gradient(125deg, #F8F7FF 0%, #EFEFFF 48%, #E9ECFF 100%);
+  box-shadow: var(--shadow-card);
+}
+
+.dark .studio-hero-mesh {
+  background:
+    radial-gradient(ellipse 55% 85% at 62% 28%, rgba(124, 58, 237, 0.26) 0%, transparent 72%),
+    radial-gradient(ellipse 45% 75% at 16% 18%, rgba(79, 70, 229, 0.24) 0%, transparent 70%),
+    linear-gradient(125deg, #191C36 0%, #1E2144 52%, #191F3D 100%);
+}
+
+.studio-glass-kpi {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 10px 26px -12px rgba(79, 70, 229, 0.18), 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.dark .studio-glass-kpi {
+  background: rgba(24, 28, 52, 0.78);
+  border: 1px solid rgba(148, 163, 224, 0.18);
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.45);
+}
+
+.studio-promo-card {
+  background:
+    radial-gradient(circle at 88% 18%, rgba(125, 211, 252, 0.42) 0%, transparent 46%),
+    radial-gradient(circle at 14% 88%, rgba(192, 132, 252, 0.45) 0%, transparent 52%),
+    linear-gradient(145deg, #5B4CF5 0%, #6D42E8 48%, #3B5BDB 100%);
+  box-shadow: 0 16px 32px -12px rgba(79, 70, 229, 0.48);
+}
+
 .studio-gradient {
-  background: linear-gradient(135deg, #4F46E5 0%, #6D28D9 100%);
+  background: linear-gradient(135deg, #5B4CF5 0%, #7C3AED 100%);
+  box-shadow: var(--shadow-accent);
 }
 
 .studio-gradient:hover {
-  background: linear-gradient(135deg, #4338CA 0%, #5B21B6 100%);
+  background: linear-gradient(135deg, #4B3CE2 0%, #6D28D9 100%);
+}
+
+.studio-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+/* Equalizer pulse animation for Live Activity dark terminal */
+@keyframes eqPulse {
+  0%, 100% { transform: scaleY(0.42); opacity: 0.72; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+.eq-bar {
+  transform-origin: bottom;
+  animation: eqPulse 1.35s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eq-bar { animation: none; }
 }
 
 .tabular-nums {
@@ -60,6 +161,6 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(131, 136, 168, 0.35);
+  background: rgba(131, 136, 168, 0.30);
   border-radius: 999px;
 }

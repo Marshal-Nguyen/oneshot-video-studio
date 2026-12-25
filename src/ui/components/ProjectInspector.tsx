@@ -105,7 +105,7 @@ export const ProjectInspector: React.FC<Props> = ({
     return (
       <aside
         aria-label="Project Preview"
-        className="w-full xl:w-[356px] shrink-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 shadow-sm flex flex-col items-center justify-center text-center min-h-[420px]"
+        className="w-full studio-card rounded-[24px] p-5 flex flex-col items-center justify-center text-center min-h-[420px]"
       >
         <div className="w-12 h-12 rounded-2xl bg-[#EFEFFE] text-[#4338CA] flex items-center justify-center mb-3">
           <Sparkles className="w-6 h-6" />
@@ -121,7 +121,7 @@ export const ProjectInspector: React.FC<Props> = ({
   return (
     <aside
       aria-label="Project Preview"
-      className="w-full xl:w-[356px] shrink-0 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 shadow-sm flex flex-col gap-3.5"
+      className="w-full studio-card rounded-[24px] p-4.5 flex flex-col gap-3.5"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
@@ -140,7 +140,7 @@ export const ProjectInspector: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setCompareOpen(true)}
-            className="h-9 px-2.5 rounded-lg border border-[var(--border-control)] text-[12px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] inline-flex items-center gap-1.5"
+            className="h-8.5 px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 text-[12px] font-semibold text-[var(--text-primary)] hover:bg-[#EFEFFE] inline-flex items-center gap-1.5 transition"
             aria-label="Compare variants side by side"
           >
             <Maximize2 className="w-3.5 h-3.5" />
@@ -294,10 +294,10 @@ export const ProjectInspector: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => onToggleApprove(activeVariant)}
-              className={`h-8 px-2.5 rounded-lg text-[12px] font-semibold inline-flex items-center gap-1 transition ${
+              className={`h-8 px-2.5 rounded-xl text-[12px] font-semibold inline-flex items-center gap-1 transition ${
                 activeVariant.approved
                   ? "bg-[#FEF3C7] text-[#92400E]"
-                  : "border border-[var(--border-control)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                  : "border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:bg-[#EFEFFE]"
               }`}
             >
               <Star className={`w-3.5 h-3.5 ${activeVariant.approved ? "fill-current" : ""}`} />
@@ -369,36 +369,39 @@ export const ProjectInspector: React.FC<Props> = ({
 
       {/* Exports & 1-Click Voice Swap */}
       {activeVariant && (
-        <div className="space-y-2">
-          <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">Exports & Actions</h3>
+        <div className="space-y-2.5">
+          <div className="h-9 rounded-xl bg-[#EFEFFE]/85 dark:bg-[#252A4A] text-[#4338CA] dark:text-[#C7D2FE] text-[12px] font-bold flex items-center justify-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5" />
+            Quick Actions
+          </div>
           <div className="grid grid-cols-2 gap-2">
             <a
               href={activeVariant.urls.finalFull ? `${activeVariant.urls.finalFull}?download=1` : "#"}
               aria-disabled={!activeVariant.urls.finalFull}
-              className={`h-11 px-2.5 rounded-xl border border-[var(--border-control)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[12px] font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1.5 ${
+              className={`h-11 px-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/65 hover:bg-[#EFEFFE] dark:hover:bg-[#272D54] text-[12px] font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1.5 transition ${
                 !activeVariant.urls.finalFull ? "opacity-40 pointer-events-none" : ""
               }`}
             >
-              <Download className="w-3.5 h-3.5 text-[#4F46E5]" />
+              <Download className="w-3.5 h-3.5 text-[#5B4CF5]" />
               final-full.mp4
             </a>
             <a
               href={activeVariant.urls.finalClean ? `${activeVariant.urls.finalClean}?download=1` : "#"}
               aria-disabled={!activeVariant.urls.finalClean}
-              className={`h-11 px-2.5 rounded-xl border border-[var(--border-control)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[12px] font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1.5 ${
+              className={`h-11 px-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/65 hover:bg-[#E6F7EE] dark:hover:bg-[#064E3B]/40 text-[12px] font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1.5 transition ${
                 !activeVariant.urls.finalClean ? "opacity-40 pointer-events-none" : ""
               }`}
             >
-              <Download className="w-3.5 h-3.5 text-[#0B6B43]" />
+              <Download className="w-3.5 h-3.5 text-[#059669]" />
               final-clean.mp4
             </a>
             {activeVariant.hasConcatProject ? (
-              <div className="flex gap-1">
+              <div className="flex gap-1.5">
                 <a
                   href={`${activeVariant.urls.concatZip}?download=1`}
-                  className="flex-1 h-11 px-2 rounded-xl border border-[var(--border-control)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[12px] font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1"
+                  className="flex-1 h-11 px-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/65 hover:bg-[#EFEFFE] dark:hover:bg-[#272D54] text-[12px] font-semibold text-[var(--text-primary)] flex items-center justify-center gap-1 transition"
                 >
-                  <FolderArchive className="w-3.5 h-3.5 text-[#4F46E5]" />
+                  <FolderArchive className="w-3.5 h-3.5 text-[#5B4CF5]" />
                   Concat .zip
                 </a>
                 <button
@@ -406,13 +409,13 @@ export const ProjectInspector: React.FC<Props> = ({
                   onClick={() => onOpenConcat(activeVariant)}
                   title="Mở trực tiếp trong Concat.app"
                   aria-label="Open in Concat.app"
-                  className="w-11 h-11 rounded-xl border border-[var(--border-control)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--text-primary)]"
+                  className="w-11 h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/65 hover:bg-[#EFEFFE] dark:hover:bg-[#272D54] flex items-center justify-center text-[var(--text-primary)] transition"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                 </button>
               </div>
             ) : (
-              <div className="h-11 px-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[11px] text-[var(--text-muted)] flex items-center justify-center">
+              <div className="h-11 px-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[11px] text-[var(--text-muted)] flex items-center justify-center">
                 FFmpeg Direct
               </div>
             )}
@@ -420,7 +423,7 @@ export const ProjectInspector: React.FC<Props> = ({
               type="button"
               onClick={() => onOpenVoiceSwap(activeVariant)}
               disabled={activeVariant.status !== "done"}
-              className="h-11 px-2.5 rounded-xl studio-gradient text-white text-[12px] font-semibold flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-40"
+              className="h-11 px-2.5 rounded-xl studio-gradient text-white text-[12px] font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40 transition"
             >
               <Mic className="w-3.5 h-3.5" />
               Swap Voice (~3s)

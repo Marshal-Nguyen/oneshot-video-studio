@@ -47,10 +47,10 @@ type NavKey = "home" | "styles" | "voices" | "mcp" | "settings";
 type StatusFilter = "all" | "rendering" | "completed" | "failed";
 
 const CLIENT_META: Record<ProjectDto["clientTag"], { label: string; bg: string; text: string; dot: string }> = {
-  claude: { label: "Claude", bg: "bg-[#F3E8FF] dark:bg-[#2E1065]", text: "text-[#6D28D9] dark:text-[#DDD6FE]", dot: "bg-[#7C3AED]" },
-  gemini: { label: "Gemini", bg: "bg-[#E0F2FE] dark:bg-[#0C4A6E]", text: "text-[#0369A1] dark:text-[#BAE6FD]", dot: "bg-[#0284C7]" },
-  chatgpt: { label: "ChatGPT", bg: "bg-[#DCFCE7] dark:bg-[#064E3B]", text: "text-[#15803D] dark:text-[#A7F3D0]", dot: "bg-[#16A34A]" },
-  ui: { label: "Studio UI", bg: "bg-[#EFEFFE] dark:bg-[#1E1B4B]", text: "text-[#4338CA] dark:text-[#C7D2FE]", dot: "bg-[#4F46E5]" },
+  claude: { label: "Claude", bg: "bg-[#F3E8FF] dark:bg-[#2E1065]/70", text: "text-[#6D28D9] dark:text-[#DDD6FE]", dot: "bg-[#7C3AED]" },
+  gemini: { label: "Gemini", bg: "bg-[#E0F2FE] dark:bg-[#0C4A6E]/70", text: "text-[#0369A1] dark:text-[#BAE6FD]", dot: "bg-[#0284C7]" },
+  chatgpt: { label: "ChatGPT", bg: "bg-[#DCFCE7] dark:bg-[#064E3B]/70", text: "text-[#15803D] dark:text-[#A7F3D0]", dot: "bg-[#16A34A]" },
+  ui: { label: "Studio UI", bg: "bg-[#EFEFFE] dark:bg-[#1E1B4B]/70", text: "text-[#4338CA] dark:text-[#C7D2FE]", dot: "bg-[#5B4CF5]" },
   cli: { label: "CLI", bg: "bg-[#F1F5F9] dark:bg-[#1E293B]", text: "text-[#475569] dark:text-[#CBD5E1]", dot: "bg-[#64748B]" },
 };
 
@@ -75,6 +75,21 @@ function formatLogTime(ts: number): string {
   }
 }
 
+function Sparkline({ color, pathD, id }: { color: string; pathD: string; id: string }) {
+  return (
+    <svg viewBox="0 0 112 24" className="w-full h-6 overflow-visible" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.28" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={`${pathD} L 112 24 L 0 24 Z`} fill={`url(#${id})`} />
+      <path d={pathD} fill="none" stroke={color} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function StageStep({
   label,
   pct,
@@ -91,26 +106,26 @@ function StageStep({
   return (
     <div className="flex flex-col items-center gap-1 min-w-[54px]">
       <div
-        className={`w-7 h-7 rounded-full flex items-center justify-center border transition-all ${
+        className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
           done
-            ? "bg-[#E6F6EE] text-[#0B6B43] border-[#86EFAC] dark:bg-[#064E3B] dark:text-[#6EE7B7] dark:border-[#059669]"
+            ? "bg-gradient-to-br from-[#10B981] to-[#059669] text-white shadow-[0_4px_12px_-3px_rgba(16,185,129,0.5)]"
             : active && isRunning
-              ? "bg-[#E7F0FE] text-[#1D4ED8] border-[#60A5FA] ring-2 ring-[#3B82F6]/25 dark:bg-[#1E3A8A] dark:text-[#93C5FD]"
-              : "bg-[var(--bg-subtle)] text-[var(--text-muted)] border-[var(--border-subtle)]"
+              ? "bg-gradient-to-br from-[#60A5FA] to-[#4F46E5] text-white ring-4 ring-[#6366F1]/20"
+              : "bg-[var(--bg-subtle)] text-[var(--text-muted)]"
         }`}
       >
-        {done ? <Check className="w-3.5 h-3.5 stroke-[2.5]" /> : <Icon className="w-3.5 h-3.5" />}
+        {done ? <Check className="w-3.5 h-3.5 stroke-[2.6]" /> : <Icon className="w-3.5 h-3.5" />}
       </div>
-      <span className="text-[11px] font-medium text-[var(--text-secondary)] leading-none">{label}</span>
-      <div className="w-11 h-1 rounded-full bg-[var(--bg-subtle)] overflow-hidden">
+      <span className="text-[11px] font-semibold text-[var(--text-secondary)] leading-none">{label}</span>
+      <div className="w-12 h-1.5 rounded-full bg-[#ECEEF8] dark:bg-[#242946] overflow-hidden">
         <div
           className={`h-full rounded-full transition-all duration-300 ${
-            done ? "bg-[#0B6B43] dark:bg-[#34D399]" : active ? "bg-[#4F46E5]" : "bg-transparent"
+            done ? "bg-gradient-to-r from-[#34D399] to-[#10B981]" : active ? "bg-gradient-to-r from-[#6366F1] to-[#8B5CF6]" : "bg-transparent"
           }`}
           style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
         />
       </div>
-      <span className="text-[10px] font-mono tabular-nums text-[var(--text-muted)] leading-none">
+      <span className="text-[10.5px] font-mono tabular-nums font-medium text-[var(--text-muted)] leading-none">
         {done ? "100%" : active ? `${pct}%` : "Wait"}
       </span>
     </div>
@@ -244,7 +259,7 @@ export const App: React.FC = () => {
     fetchLogs();
   }, [fetchDoctor, fetchProjects, fetchStyles, fetchVoices, fetchLogs]);
 
-  // Real-time SSE bus (server emits named events: log, job_updated, project_updated, variant_updated, style_updated)
+  // Real-time SSE bus
   useEffect(() => {
     const es = new EventSource("/api/v1/events");
     es.onopen = () => setSseConnected(true);
@@ -290,13 +305,11 @@ export const App: React.FC = () => {
     };
   }, [scheduleRefresh, fetchStyles, announce]);
 
-  // Auto-scroll Live Activity terminal unless user disabled or scrolled up
   useEffect(() => {
     if (!autoScroll || !logContainerRef.current) return;
     logContainerRef.current.scrollTop = logContainerRef.current.scrollHeight;
   }, [logs, autoScroll]);
 
-  // Cmd/Ctrl+K shortcut
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -333,7 +346,6 @@ export const App: React.FC = () => {
     [projects, selectedProjectId, filteredProjects],
   );
 
-  // Sync selected variant when switching project
   useEffect(() => {
     if (!activeProject) {
       setSelectedVariantId(null);
@@ -389,41 +401,41 @@ export const App: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Skip link for keyboard navigation */}
+    <div className="min-h-screen flex studio-bg-mesh text-[var(--text-primary)]">
+      {/* Skip link */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#4F46E5] focus:text-white focus:font-semibold"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#5B4CF5] focus:text-white focus:font-semibold"
       >
         Skip to main content
       </a>
 
-      {/* Polite milestone announcer for screen readers */}
+      {/* Polite milestone announcer */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
       </div>
 
-      {/* Left Sidebar (232px) */}
-      <aside className="w-[232px] shrink-0 bg-[var(--bg-sidebar)] border-r border-[var(--border-subtle)] flex flex-col justify-between p-4 sticky top-0 h-screen">
+      {/* Left Luminous Sidebar (236px) */}
+      <aside className="w-[236px] shrink-0 studio-sidebar-mesh border-r border-[var(--border-subtle)] flex flex-col justify-between p-4 sticky top-0 h-screen">
         <div className="space-y-6">
           {/* Brand */}
-          <div className="flex items-center gap-2.5 px-1">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#4F46E5] to-[#6D28D9] text-white flex items-center justify-center shadow-sm">
+          <div className="flex items-center gap-2.5 px-1.5 pt-1">
+            <div className="w-10 h-10 rounded-2xl studio-gradient text-white flex items-center justify-center">
               <Play className="w-4 h-4 fill-white ml-0.5" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-bold text-[15px] tracking-tight text-[var(--text-primary)]">One-Shot</span>
-                <span className="px-1.5 py-0.5 rounded-md bg-[#EFEFFE] dark:bg-[#1E1B4B] text-[#4338CA] dark:text-[#C7D2FE] text-[10px] font-bold">
+                <span className="font-extrabold text-[15.5px] tracking-tight text-[var(--text-primary)]">One-Shot</span>
+                <span className="px-1.5 py-0.5 rounded-full bg-white/90 dark:bg-white/10 text-[#5B4CF5] dark:text-[#C7D2FE] text-[10px] font-bold shadow-2xs">
                   v3.0
                 </span>
               </div>
-              <div className="text-[11px] font-medium text-[var(--text-muted)] leading-tight">Video Studio</div>
+              <div className="text-[11.5px] font-medium text-[var(--text-muted)] leading-tight">Video Studio</div>
             </div>
           </div>
 
-          {/* Primary Nav */}
-          <nav aria-label="Studio Navigation" className="space-y-1">
+          {/* Primary Navigation */}
+          <nav aria-label="Studio Navigation" className="space-y-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = nav === item.key;
@@ -433,10 +445,10 @@ export const App: React.FC = () => {
                   type="button"
                   onClick={() => setNav(item.key)}
                   aria-current={active ? "page" : undefined}
-                  className={`w-full min-h-[42px] px-3 rounded-xl flex items-center justify-between text-[13.5px] font-semibold transition-all ${
+                  className={`w-full min-h-[42px] px-3.5 rounded-xl flex items-center justify-between text-[13.5px] font-semibold transition-all ${
                     active
-                      ? "bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white shadow-sm"
-                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/80 hover:text-[var(--text-primary)]"
+                      ? "studio-gradient text-white"
+                      : "text-[var(--text-secondary)] hover:bg-white/75 dark:hover:bg-white/8 hover:text-[var(--text-primary)]"
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
@@ -445,10 +457,10 @@ export const App: React.FC = () => {
                   </span>
                   {item.badge && (
                     <span
-                      className={`px-1.5 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums ${
+                      className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums ${
                         active
-                          ? "bg-white/20 text-white"
-                          : "bg-[var(--bg-surface)] text-[var(--text-muted)] border border-[var(--border-subtle)]"
+                          ? "bg-white/22 text-white"
+                          : "bg-white/85 dark:bg-white/10 text-[var(--text-muted)]"
                       }`}
                     >
                       {item.badge}
@@ -460,60 +472,55 @@ export const App: React.FC = () => {
           </nav>
         </div>
 
-        {/* Bottom Local Studio Engine Status Card (replaces fake SaaS promo) */}
-        <div className="space-y-3">
-          <div className="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-3.5 shadow-[var(--shadow-card)] space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
-                <Cpu className="w-3.5 h-3.5 text-[#4F46E5]" />
-                Local Engines
-              </span>
-              <span
-                className={`inline-flex items-center gap-1 text-[10.5px] font-semibold ${
-                  sseConnected ? "text-[#0B6B43] dark:text-[#34D399]" : "text-[#92400E]"
-                }`}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full ${sseConnected ? "bg-[#10B981]" : "bg-[#F59E0B]"}`} />
-                {sseConnected ? "Live" : "Sync"}
-              </span>
-            </div>
-
-            <div className="space-y-1.5 text-[11.5px]">
-              <div className="flex items-center justify-between">
-                <span className="text-[var(--text-secondary)]">HyperFrames Pro</span>
-                <span className={doctor?.hyperframes.installed ? "font-semibold text-[#0B6B43] dark:text-[#34D399]" : "text-[#B91C1C]"}>
-                  {doctor?.hyperframes.installed ? `v${doctor.hyperframes.version ?? "ok"}` : "Off"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[var(--text-secondary)]">Voice Studio</span>
-                <span className={voiceStatus.online ? "font-semibold text-[#0B6B43] dark:text-[#34D399]" : "text-[#92400E]"}>
-                  {voiceStatus.online ? `${voices.length} voices` : "Offline"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[var(--text-secondary)]">Concat.app</span>
-                <span className={doctor?.concat.installed ? "font-semibold text-[#0B6B43] dark:text-[#34D399]" : "text-[var(--text-muted)]"}>
-                  {doctor?.concat.installed ? "Ready" : "FFmpeg"}
-                </span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setNav("mcp")}
-              className="w-full h-8 rounded-lg bg-[#EFEFFE] hover:bg-[#E0E7FF] dark:bg-[#1E1B4B] dark:hover:bg-[#312E81] text-[#4338CA] dark:text-[#C7D2FE] text-[11.5px] font-semibold transition-colors"
-            >
-              MCP · 127.0.0.1:17510
-            </button>
+        {/* Bottom Luminous Gradient Studio Engine Card (matching the mockup's rich bottom card) */}
+        <div className="studio-promo-card rounded-[20px] p-4 text-white space-y-3 relative overflow-hidden">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-white/85 flex items-center gap-1.5">
+              <Cpu className="w-3.5 h-3.5" />
+              Local Engines
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/18 backdrop-blur-sm text-[10.5px] font-bold text-white">
+              <span className={`w-1.5 h-1.5 rounded-full ${sseConnected ? "bg-[#6EE7B7]" : "bg-[#FDE68A]"}`} />
+              {sseConnected ? "Live" : "Sync"}
+            </span>
           </div>
+
+          <div className="space-y-1.5 text-[12px]">
+            <div className="flex items-center justify-between">
+              <span className="text-white/80">HyperFrames Pro</span>
+              <span className="font-bold text-white">
+                {doctor?.hyperframes.installed ? `v${doctor.hyperframes.version ?? "ok"}` : "Off"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-white/80">Voice Studio</span>
+              <span className={`font-bold ${voiceStatus.online ? "text-[#A7F3D0]" : "text-[#FDE68A]"}`}>
+                {voiceStatus.online ? `${voices.length} voices` : "Offline"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-white/80">Concat.app</span>
+              <span className="font-bold text-[#A7F3D0]">
+                {doctor?.concat.installed ? "Ready" : "FFmpeg"}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setNav("mcp")}
+            className="w-full h-9 rounded-xl bg-white/95 hover:bg-white text-[#4338CA] text-[12px] font-bold shadow-sm transition-all flex items-center justify-center gap-1.5"
+          >
+            <Link2 className="w-3.5 h-3.5" />
+            MCP · :17510 →
+          </button>
         </div>
       </aside>
 
-      {/* Main Column + Optional Right Inspector */}
+      {/* Main Content Shell */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Utility Bar */}
-        <header className="h-[60px] px-6 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/80 backdrop-blur-md sticky top-0 z-30 flex items-center justify-between gap-4">
+        {/* Soft Glass Top Utility Header */}
+        <header className="h-[64px] px-6 border-b border-[var(--border-subtle)] bg-white/60 dark:bg-[#121527]/75 backdrop-blur-xl sticky top-0 z-30 flex items-center justify-between gap-4">
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -524,11 +531,11 @@ export const App: React.FC = () => {
                 setSearchQuery(e.target.value);
                 if (nav !== "home") setNav("home");
               }}
-              placeholder="Tìm project, sản phẩm hoặc style... (⌘K)"
+              placeholder="Search projects, products or styles..."
               aria-label="Search projects"
-              className="w-full h-9 pl-10 pr-12 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:bg-[var(--bg-surface)] focus:border-[#4F46E5]"
+              className="w-full h-10 pl-10 pr-14 rounded-full border border-[var(--border-subtle)] bg-white/90 dark:bg-[#1A1E36]/90 text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] shadow-2xs focus:border-[#5B4CF5]"
             />
-            <kbd className="hidden sm:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-muted)]">
+            <kbd className="hidden sm:inline-block absolute right-3 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[10.5px] font-mono text-[var(--text-muted)]">
               ⌘K
             </kbd>
           </div>
@@ -540,7 +547,7 @@ export const App: React.FC = () => {
                 setNewModalStyle(null);
                 setNewModalOpen(true);
               }}
-              className="h-9 px-3.5 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] hover:from-[#4338CA] hover:to-[#5B21B6] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 shadow-sm"
+              className="h-10 px-4 rounded-full studio-gradient text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-all"
             >
               <Plus className="w-4 h-4" />
               New Project
@@ -550,7 +557,7 @@ export const App: React.FC = () => {
               onClick={() => setDark((d) => !d)}
               aria-label={dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
               title={dark ? "Light mode" : "Dark mode"}
-              className="w-9 h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] flex items-center justify-center text-[var(--text-secondary)]"
+              className="w-10 h-10 rounded-full border border-[var(--border-subtle)] bg-white/90 dark:bg-[#1A1E36] hover:bg-white flex items-center justify-center text-[var(--text-secondary)] shadow-2xs transition"
             >
               {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -558,24 +565,42 @@ export const App: React.FC = () => {
         </header>
 
         {/* Body Content */}
-        <main id="main-content" className="flex-1 min-w-0 flex flex-col xl:flex-row">
+        <main id="main-content" className="flex-1 min-w-0 flex flex-col xl:flex-row gap-5 p-6">
           {/* Center Workspace */}
-          <div className="flex-1 min-w-0 p-6 space-y-5">
+          <div className="flex-1 min-w-0 space-y-5">
             {nav === "home" && (
               <>
-                {/* Compact Luminous Studio Header + 3 Real KPI Cards */}
-                <section className="rounded-2xl border border-[var(--border-subtle)] bg-gradient-to-br from-[#FFFFFF] via-[#F4F3FF] to-[#EDE9FE] dark:from-[#16192C] dark:via-[#1B1D36] dark:to-[#221D42] p-5 shadow-[var(--shadow-card)]">
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div className="space-y-2 max-w-md">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 dark:bg-[#1E1B4B] border border-[#C7D2FE] dark:border-[#3730A3] text-[11px] font-bold text-[#4338CA] dark:text-[#C7D2FE]">
-                        <Sparkles className="w-3 h-3" />
-                        Universal MCP · Local Video Studio
+                {/* Luminous Silk-Wave Hero Banner + 3 Frosted Glass KPI Sparkline Cards */}
+                <section className="studio-hero-mesh rounded-[24px] border border-white/80 dark:border-white/10 p-6">
+                  {/* Subtle decorative luminous orb/clapper silhouette */}
+                  <svg
+                    className="pointer-events-none absolute right-[34%] -top-4 w-52 h-52 opacity-[0.14] dark:opacity-[0.12] text-[#6366F1]"
+                    viewBox="0 0 200 200"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <defs>
+                      <linearGradient id="heroOrb" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor="#818CF8" />
+                        <stop offset="100%" stopColor="#C084FC" />
+                      </linearGradient>
+                    </defs>
+                    <circle cx="100" cy="100" r="88" fill="url(#heroOrb)" />
+                    <rect x="52" y="64" width="96" height="72" rx="18" fill="white" fillOpacity="0.65" />
+                    <path d="M90 84 L122 100 L90 116 Z" fill="#4F46E5" />
+                  </svg>
+
+                  <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="space-y-2.5 flex-1 min-w-[260px]">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 dark:bg-white/10 border border-white dark:border-white/10 text-[11.5px] font-bold text-[#5B4CF5] dark:text-[#C7D2FE] shadow-2xs">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        AI-Powered Studio · Universal MCP
                       </span>
-                      <h1 className="text-[22px] font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
-                        One-Shot to Multi-Style Organic Reels
+                      <h1 className="text-[23px] font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
+                        Turn Ideas into Stunning Reels
                       </h1>
-                      <p className="text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
-                        Kết nối Claude, Gemini hoặc ChatGPT qua MCP để dựng video, tạo thoại & đổi giọng 1-click ngay trên máy.
+                      <p className="text-[12.5px] text-[var(--text-secondary)] leading-relaxed max-w-[360px]">
+                        Kết nối Claude, Gemini hoặc ChatGPT qua MCP để dựng video 9:16 đa phong cách & đổi giọng 1-click ngay trên máy.
                       </p>
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         <button
@@ -584,71 +609,88 @@ export const App: React.FC = () => {
                             setNewModalStyle(null);
                             setNewModalOpen(true);
                           }}
-                          className="h-9 px-4 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 shadow-sm"
+                          className="h-9.5 px-4 rounded-full studio-gradient text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-all"
                         >
                           <Plus className="w-4 h-4" />
-                          Tạo Project mới
+                          New Project
                         </button>
                         <button
                           type="button"
                           onClick={() => setNav("styles")}
-                          className="h-9 px-3.5 rounded-xl bg-white/90 dark:bg-[#1E223A] hover:bg-white border border-[var(--border-control)] text-[var(--text-primary)] text-[12.5px] font-semibold inline-flex items-center gap-1.5"
+                          className="h-9.5 px-3.5 rounded-full bg-white/90 dark:bg-white/10 hover:bg-white border border-white/90 dark:border-white/15 text-[var(--text-primary)] text-[12.5px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shadow-2xs transition-all"
                         >
-                          <Film className="w-3.5 h-3.5 text-[#4F46E5]" />
-                          Style Library ({readySamplesCount})
+                          <Film className="w-3.5 h-3.5 text-[#5B4CF5]" />
+                          Browse Styles ({readySamplesCount})
                         </button>
                       </div>
                     </div>
 
-                    {/* 3 Live KPI Cards */}
-                    <div className="grid grid-cols-3 gap-3 shrink-0">
-                      <div className="rounded-xl bg-[var(--bg-surface)]/95 border border-[var(--border-subtle)] p-3.5 min-w-[128px] shadow-xs">
-                        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
-                          <span className="w-5 h-5 rounded-full bg-[#EFEFFE] dark:bg-[#1E1B4B] text-[#4338CA] dark:text-[#C7D2FE] flex items-center justify-center">
-                            <Video className="w-3 h-3" />
+                    {/* 3 Frosted-Glass KPI Cards with Smooth SVG Sparklines */}
+                    <div className="grid grid-cols-3 gap-2.5 shrink-0">
+                      <div className="studio-glass-kpi rounded-2xl p-3 w-[118px] flex flex-col justify-between">
+                        <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[var(--text-secondary)]">
+                          <span className="w-6 h-6 rounded-full bg-[#EDE9FE] dark:bg-[#2E1065] text-[#6D28D9] dark:text-[#DDD6FE] flex items-center justify-center">
+                            <Video className="w-3.5 h-3.5" />
                           </span>
                           Projects
                         </div>
-                        <div className="mt-2 text-[22px] font-extrabold tabular-nums text-[var(--text-primary)] leading-none">
-                          {stats.totalProjects}
+                        <div className="mt-2 flex items-baseline justify-between gap-1">
+                          <span className="text-[24px] font-extrabold tabular-nums text-[var(--text-primary)] leading-none">
+                            {stats.totalProjects}
+                          </span>
+                          <span className="text-[11px] font-bold text-[#6D28D9] dark:text-[#C4B5FD]">
+                            {stats.renderingCount > 0 ? `${stats.renderingCount} live` : `${stats.completedCount} done`}
+                          </span>
                         </div>
-                        <div className="mt-1 text-[10.5px] font-medium text-[#0B6B43] dark:text-[#34D399]">
-                          {stats.renderingCount > 0 ? `${stats.renderingCount} đang render` : `${stats.completedCount} hoàn thành`}
+                        <div className="mt-1.5">
+                          <Sparkline id="spk-proj" color="#7C3AED" pathD="M 2 20 Q 22 18, 38 12 T 74 10 T 110 4" />
                         </div>
                       </div>
 
-                      <div className="rounded-xl bg-[var(--bg-surface)]/95 border border-[var(--border-subtle)] p-3.5 min-w-[128px] shadow-xs">
-                        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
-                          <span className="w-5 h-5 rounded-full bg-[#E6F6EE] dark:bg-[#064E3B] text-[#0B6B43] dark:text-[#6EE7B7] flex items-center justify-center">
-                            <TrendingUp className="w-3 h-3" />
+                      <div className="studio-glass-kpi rounded-2xl p-3 w-[118px] flex flex-col justify-between">
+                        <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[var(--text-secondary)]">
+                          <span className="w-6 h-6 rounded-full bg-[#DCFCE7] dark:bg-[#064E3B] text-[#059669] dark:text-[#6EE7B7] flex items-center justify-center">
+                            <TrendingUp className="w-3.5 h-3.5" />
                           </span>
                           Success
                         </div>
-                        <div className="mt-2 text-[22px] font-extrabold tabular-nums text-[var(--text-primary)] leading-none">
-                          {stats.successRate.toFixed(1)}%
+                        <div className="mt-2 flex items-baseline justify-between gap-1">
+                          <span className="text-[21px] font-extrabold tabular-nums text-[var(--text-primary)] leading-none">
+                            {stats.successRate.toFixed(1)}%
+                          </span>
                         </div>
-                        <div className="mt-1 text-[10.5px] font-medium text-[var(--text-muted)]">QC -14 LUFS</div>
+                        <div className="mt-1.5">
+                          <Sparkline id="spk-ok" color="#10B981" pathD="M 2 18 Q 24 14, 42 15 T 78 8 T 110 5" />
+                        </div>
                       </div>
 
-                      <div className="rounded-xl bg-[var(--bg-surface)]/95 border border-[var(--border-subtle)] p-3.5 min-w-[128px] shadow-xs">
-                        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-muted)]">
-                          <span className="w-5 h-5 rounded-full bg-[#E7F0FE] dark:bg-[#1E3A8A] text-[#1D4ED8] dark:text-[#93C5FD] flex items-center justify-center">
-                            <Clock className="w-3 h-3" />
+                      <div className="studio-glass-kpi rounded-2xl p-3 w-[118px] flex flex-col justify-between">
+                        <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[var(--text-secondary)]">
+                          <span className="w-6 h-6 rounded-full bg-[#E0F2FE] dark:bg-[#0C4A6E] text-[#0284C7] dark:text-[#7DD3FC] flex items-center justify-center">
+                            <Clock className="w-3.5 h-3.5" />
                           </span>
                           Avg Time
                         </div>
-                        <div className="mt-2 text-[22px] font-extrabold tabular-nums text-[var(--text-primary)] leading-none">
-                          {stats.avgRenderSeconds > 0 ? `${stats.avgRenderSeconds.toFixed(1)}s` : "—"}
+                        <div className="mt-2 flex items-baseline justify-between gap-1">
+                          <span className="text-[21px] font-extrabold tabular-nums text-[var(--text-primary)] leading-none">
+                            {stats.avgRenderSeconds > 0 ? `${stats.avgRenderSeconds.toFixed(1)}s` : "—"}
+                          </span>
                         </div>
-                        <div className="mt-1 text-[10.5px] font-medium text-[var(--text-muted)]">Voice Swap ~3s</div>
+                        <div className="mt-1.5">
+                          <Sparkline id="spk-time" color="#3B82F6" pathD="M 2 14 Q 26 20, 48 12 T 82 14 T 110 6" />
+                        </div>
                       </div>
                     </div>
                   </div>
                 </section>
 
-                {/* Filter Bar */}
+                {/* Soft Floating Filter Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filter projects by status">
+                  <div
+                    className="inline-flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-white/80 dark:bg-[#181C33] border border-[var(--border-subtle)] shadow-2xs"
+                    role="tablist"
+                    aria-label="Filter projects by status"
+                  >
                     {(
                       [
                         { id: "all", label: `All Projects (${stats.totalProjects})` },
@@ -663,10 +705,10 @@ export const App: React.FC = () => {
                         role="tab"
                         aria-selected={statusFilter === t.id}
                         onClick={() => setStatusFilter(t.id)}
-                        className={`h-9 px-3.5 rounded-xl text-[12.5px] font-semibold transition-colors ${
+                        className={`h-8.5 px-3.5 rounded-xl text-[12.5px] font-semibold transition-all ${
                           statusFilter === t.id
-                            ? "bg-[var(--bg-surface)] text-[#4338CA] dark:text-[#C7D2FE] border border-[#C7D2FE] dark:border-[#4338CA] shadow-xs"
-                            : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]/70"
+                            ? "bg-[#EFEFFE] dark:bg-[#272D54] text-[#4338CA] dark:text-[#C7D2FE] shadow-2xs"
+                            : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                         }`}
                       >
                         {t.label}
@@ -679,7 +721,7 @@ export const App: React.FC = () => {
                       aria-label="Filter by AI Client"
                       value={clientFilter}
                       onChange={(e) => setClientFilter(e.target.value)}
-                      className="h-9 px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[12.5px] font-medium text-[var(--text-secondary)]"
+                      className="h-9 px-3 rounded-xl border border-[var(--border-subtle)] bg-white/90 dark:bg-[#181C33] text-[12.5px] font-semibold text-[var(--text-secondary)] shadow-2xs"
                     >
                       <option value="all">All Clients</option>
                       <option value="claude">Claude</option>
@@ -687,13 +729,15 @@ export const App: React.FC = () => {
                       <option value="chatgpt">ChatGPT</option>
                       <option value="ui">Studio UI</option>
                     </select>
-                    <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5">
+                    <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-white/90 dark:bg-[#181C33] p-0.5 shadow-2xs">
                       <button
                         type="button"
                         onClick={() => setViewMode("list")}
                         aria-label="List view"
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                          viewMode === "list" ? "bg-[#EFEFFE] dark:bg-[#1E1B4B] text-[#4338CA] dark:text-[#C7D2FE]" : "text-[var(--text-muted)]"
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center transition ${
+                          viewMode === "list"
+                            ? "bg-[#EFEFFE] dark:bg-[#272D54] text-[#4338CA] dark:text-[#C7D2FE]"
+                            : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                         }`}
                       >
                         <List className="w-4 h-4" />
@@ -702,8 +746,10 @@ export const App: React.FC = () => {
                         type="button"
                         onClick={() => setViewMode("grid")}
                         aria-label="Grid view"
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                          viewMode === "grid" ? "bg-[#EFEFFE] dark:bg-[#1E1B4B] text-[#4338CA] dark:text-[#C7D2FE]" : "text-[var(--text-muted)]"
+                        className={`w-8 h-8 rounded-lg flex items-center justify-center transition ${
+                          viewMode === "grid"
+                            ? "bg-[#EFEFFE] dark:bg-[#272D54] text-[#4338CA] dark:text-[#C7D2FE]"
+                            : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                         }`}
                       >
                         <LayoutGrid className="w-4 h-4" />
@@ -714,8 +760,8 @@ export const App: React.FC = () => {
 
                 {/* Project List / Grid */}
                 {filteredProjects.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-[var(--border-control)] bg-[var(--bg-surface)] p-10 text-center space-y-3">
-                    <div className="w-12 h-12 rounded-2xl bg-[#EFEFFE] dark:bg-[#1E1B4B] text-[#4338CA] dark:text-[#C7D2FE] mx-auto flex items-center justify-center">
+                  <div className="studio-card rounded-[22px] p-10 text-center space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-[#EFEFFE] dark:bg-[#252A4A] text-[#5B4CF5] dark:text-[#C7D2FE] mx-auto flex items-center justify-center">
                       <Film className="w-6 h-6" />
                     </div>
                     <h2 className="text-[16px] font-bold text-[var(--text-primary)]">Chưa có project nào khớp bộ lọc</h2>
@@ -729,7 +775,7 @@ export const App: React.FC = () => {
                           setNewModalStyle(null);
                           setNewModalOpen(true);
                         }}
-                        className="h-10 px-4 rounded-xl bg-gradient-to-r from-[#4F46E5] to-[#6D28D9] text-white text-[13px] font-semibold inline-flex items-center gap-1.5"
+                        className="h-10 px-4 rounded-full studio-gradient text-white text-[13px] font-semibold inline-flex items-center gap-1.5"
                       >
                         <Plus className="w-4 h-4" />
                         Tạo Project đầu tiên
@@ -737,14 +783,14 @@ export const App: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setNav("mcp")}
-                        className="h-10 px-4 rounded-xl border border-[var(--border-control)] bg-[var(--bg-surface)] text-[13px] font-semibold"
+                        className="h-10 px-4 rounded-full border border-[var(--border-control)] bg-[var(--bg-surface)] text-[13px] font-semibold"
                       >
                         Xem hướng dẫn MCP
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 gap-3.5" : "space-y-3"}>
+                  <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 gap-4" : "space-y-3.5"}>
                     {filteredProjects.map((project) => {
                       const selected = activeProject?.id === project.id;
                       const client = CLIENT_META[project.clientTag] ?? CLIENT_META.ui;
@@ -765,16 +811,16 @@ export const App: React.FC = () => {
                               setSelectedProjectId(project.id);
                             }
                           }}
-                          className={`group rounded-2xl border bg-[var(--bg-surface)] p-4 transition-all cursor-pointer shadow-[var(--shadow-card)] ${
+                          className={`group studio-card rounded-[20px] p-4 transition-all cursor-pointer hover:-translate-y-0.5 ${
                             selected
-                              ? "border-[#4F46E5] ring-2 ring-[#4F46E5]/15"
-                              : "border-[var(--border-subtle)] hover:border-[var(--border-control)]"
+                              ? "!border-[#5B4CF5]/55 ring-4 ring-[#5B4CF5]/10"
+                              : "hover:border-[#5B4CF5]/30"
                           }`}
                         >
-                          <div className="space-y-3">
+                          <div className="space-y-3.5">
                             <div className="flex items-start gap-3.5 min-w-0">
                               {/* True 9:16 Vertical Thumbnail */}
-                              <div className="w-[50px] h-[88px] shrink-0 rounded-xl overflow-hidden bg-[#141626] relative border border-[var(--border-subtle)]">
+                              <div className="w-[52px] h-[92px] shrink-0 rounded-xl overflow-hidden bg-[#141626] relative shadow-sm">
                                 {primaryVariant?.urls.cover ? (
                                   <img
                                     src={primaryVariant.urls.cover}
@@ -783,12 +829,12 @@ export const App: React.FC = () => {
                                     loading="lazy"
                                   />
                                 ) : (
-                                  <div className="w-full h-full bg-gradient-to-b from-[#312E81] to-[#141626] flex items-center justify-center">
-                                    <Film className="w-5 h-5 text-white/70" />
+                                  <div className="w-full h-full bg-gradient-to-b from-[#4338CA] to-[#141626] flex items-center justify-center">
+                                    <Film className="w-5 h-5 text-white/75" />
                                   </div>
                                 )}
-                                <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
-                                  <span className="w-6 h-6 rounded-full bg-white/90 text-[#1E1B4B] flex items-center justify-center shadow-sm">
+                                <div className="absolute inset-0 bg-black/18 flex items-center justify-center">
+                                  <span className="w-6.5 h-6.5 rounded-full bg-white/92 text-[#3730A3] flex items-center justify-center shadow-sm">
                                     <Play className="w-3 h-3 fill-current ml-0.5" />
                                   </span>
                                 </div>
@@ -798,26 +844,26 @@ export const App: React.FC = () => {
                               <div className="flex-1 min-w-0 space-y-1.5">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span
-                                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold ${client.bg} ${client.text}`}
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${client.bg} ${client.text}`}
                                   >
                                     <span className={`w-1.5 h-1.5 rounded-full ${client.dot}`} />
                                     {client.label}
                                   </span>
-                                  <span className="text-[11px] text-[var(--text-muted)] whitespace-nowrap">
+                                  <span className="text-[11.5px] text-[var(--text-muted)] whitespace-nowrap">
                                     {formatDateShort(project.updatedAt)} · {project.variants.length} variants
                                   </span>
                                 </div>
-                                <h3 className="text-[15px] font-bold text-[var(--text-primary)] leading-snug line-clamp-1">
+                                <h3 className="text-[15.5px] font-bold text-[var(--text-primary)] leading-snug line-clamp-1">
                                   {project.name}
                                 </h3>
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="px-2 py-0.5 rounded-md bg-[#EFEFFE] dark:bg-[#1E1B4B] text-[#4338CA] dark:text-[#C7D2FE] text-[10.5px] font-semibold">
+                                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                  <span className="px-2.5 py-0.5 rounded-full bg-[#EFEFFE] dark:bg-[#252A4A] text-[#4338CA] dark:text-[#C7D2FE] text-[11px] font-semibold">
                                     9:16 Vertical
                                   </span>
                                   {project.tags.slice(0, 3).map((tag) => (
                                     <span
                                       key={tag}
-                                      className="px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[var(--text-secondary)] text-[10.5px] font-medium"
+                                      className="px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] text-[var(--text-secondary)] text-[11px] font-medium"
                                     >
                                       {tag}
                                     </span>
@@ -825,14 +871,14 @@ export const App: React.FC = () => {
                                 </div>
                               </div>
 
-                              {/* Right Status & Quick Actions */}
-                              <div className="shrink-0 flex flex-col items-end justify-center gap-1.5">
+                              {/* Right Status & Quick Actions (Soft Pastel Pills — matching mockup!) */}
+                              <div className="shrink-0 flex flex-col items-end justify-center gap-2">
                                 {isRendering && (
-                                  <div className="w-[122px] rounded-xl bg-[#E7F0FE] dark:bg-[#1E3A8A]/40 border border-[#93C5FD] dark:border-[#1D4ED8] px-3 py-2 text-center">
+                                  <div className="w-[126px] rounded-2xl bg-[#EEF4FF] dark:bg-[#1E3A8A]/35 px-3 py-2 text-center">
                                     <div className="text-[11.5px] font-bold text-[#1D4ED8] dark:text-[#93C5FD]">Rendering...</div>
                                     <div className="mt-1.5 h-1.5 rounded-full bg-white/80 dark:bg-black/30 overflow-hidden">
                                       <div
-                                        className="h-full bg-[#4F46E5] rounded-full transition-all duration-300"
+                                        className="h-full bg-gradient-to-r from-[#5B4CF5] to-[#8B5CF6] rounded-full transition-all duration-300"
                                         style={{
                                           width: `${Math.max(
                                             12,
@@ -847,7 +893,7 @@ export const App: React.FC = () => {
                                 )}
                                 {isDone && (
                                   <>
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E6F6EE] dark:bg-[#064E3B] text-[#0B6B43] dark:text-[#6EE7B7] text-[11.5px] font-bold whitespace-nowrap">
+                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F7EE] dark:bg-[#064E3B]/75 text-[#0B6B43] dark:text-[#6EE7B7] text-[11.5px] font-bold whitespace-nowrap">
                                       <CheckCircle2 className="w-3.5 h-3.5" />
                                       Completed
                                     </span>
@@ -857,17 +903,17 @@ export const App: React.FC = () => {
                                           href={primaryVariant.urls.finalFull}
                                           download
                                           onClick={(e) => e.stopPropagation()}
-                                          className="h-8 px-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[11.5px] font-semibold inline-flex items-center gap-1 text-[var(--text-primary)] whitespace-nowrap"
+                                          className="h-8 px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 hover:bg-[#EFEFFE] dark:hover:bg-[#272D54] text-[11.5px] font-semibold inline-flex items-center gap-1.5 text-[var(--text-primary)] whitespace-nowrap transition"
                                         >
-                                          <Download className="w-3.5 h-3.5 text-[#4338CA]" />
-                                          Tải về
+                                          <Download className="w-3.5 h-3.5 text-[#5B4CF5]" />
+                                          Download
                                         </a>
                                       )}
                                       <button
                                         type="button"
                                         onClick={(e) => handleDeleteProject(e, project)}
                                         aria-label={`Xoá project ${project.name}`}
-                                        className="h-8 w-8 rounded-lg border border-transparent hover:border-[#FCA5A5] hover:bg-[#FEE2E2] text-[var(--text-muted)] hover:text-[#B91C1C] flex items-center justify-center shrink-0"
+                                        className="h-8 w-8 rounded-xl border border-transparent hover:bg-[#FEE2E2] dark:hover:bg-[#7F1D1D]/40 text-[var(--text-muted)] hover:text-[#B91C1C] flex items-center justify-center shrink-0 transition"
                                       >
                                         <Trash2 className="w-3.5 h-3.5" />
                                       </button>
@@ -876,7 +922,7 @@ export const App: React.FC = () => {
                                 )}
                                 {isFailed && (
                                   <>
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FEE2E2] text-[#B91C1C] text-[11.5px] font-bold whitespace-nowrap">
+                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEE2E2] text-[#B91C1C] text-[11.5px] font-bold whitespace-nowrap">
                                       <XCircle className="w-3.5 h-3.5" />
                                       Failed
                                     </span>
@@ -884,7 +930,7 @@ export const App: React.FC = () => {
                                       type="button"
                                       onClick={(e) => handleDeleteProject(e, project)}
                                       aria-label={`Xoá project ${project.name}`}
-                                      className="h-8 px-2.5 rounded-lg border border-[#FCA5A5] bg-[#FEE2E2]/60 text-[#B91C1C] text-[11.5px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+                                      className="h-8 px-3 rounded-xl bg-[#FEE2E2]/70 text-[#B91C1C] text-[11.5px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
                                       Xoá
@@ -894,9 +940,9 @@ export const App: React.FC = () => {
                               </div>
                             </div>
 
-                            {/* 4-Stage Horizontal Stepper (clean full-width bar, zero overflow!) */}
+                            {/* 4-Stage Horizontal Pipeline Stepper */}
                             {viewMode === "list" && (
-                              <div className="pt-2.5 border-t border-[var(--border-subtle)] grid grid-cols-4 gap-2">
+                              <div className="pt-3 border-t border-[var(--border-subtle)] grid grid-cols-4 gap-2">
                                 <StageStep label="Voice" pct={project.stages.voice} icon={Mic} isRunning={isRendering} />
                                 <StageStep label="Visual" pct={project.stages.visual} icon={Wand2} isRunning={isRendering} />
                                 <StageStep label="Mix" pct={project.stages.mix} icon={Sliders} isRunning={isRendering} />
@@ -910,73 +956,99 @@ export const App: React.FC = () => {
                   </div>
                 )}
 
-                {/* Live Activity · Real-time Dark Terminal */}
-                <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden shadow-[var(--shadow-card)]">
-                  <div className="px-4 py-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                {/* Live Activity · Real-time Dark Terminal with Glowing Purple Equalizer */}
+                <section className="studio-card rounded-[22px] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                      <span className="text-[13.5px] font-bold text-[var(--text-primary)]">Live Activity</span>
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#E6F6EE] dark:bg-[#064E3B] text-[#0B6B43] dark:text-[#6EE7B7] text-[11px] font-bold">
+                      <span className="text-[14px] font-bold text-[var(--text-primary)]">Live Activity</span>
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E6F7EE] dark:bg-[#064E3B]/75 text-[#0B6B43] dark:text-[#6EE7B7] text-[11px] font-bold">
                         <span className={`w-1.5 h-1.5 rounded-full ${sseConnected ? "bg-[#10B981] animate-pulse" : "bg-[#F59E0B]"}`} />
                         Real-time
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <label className="inline-flex items-center gap-2 text-[12px] font-medium text-[var(--text-secondary)] cursor-pointer">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={autoScroll}
+                        onClick={() => setAutoScroll((v) => !v)}
+                        className="inline-flex items-center gap-2 text-[12px] font-semibold text-[var(--text-secondary)]"
+                      >
                         <span>Auto-scroll</span>
-                        <input
-                          type="checkbox"
-                          checked={autoScroll}
-                          onChange={(e) => setAutoScroll(e.target.checked)}
-                          className="accent-[#4F46E5] w-4 h-4"
-                        />
-                      </label>
+                        <span
+                          className={`w-9 h-5 rounded-full p-0.5 transition-colors flex items-center ${
+                            autoScroll ? "bg-[#5B4CF5] justify-end" : "bg-[#D5D9EC] dark:bg-[#2D3354] justify-start"
+                          }`}
+                        >
+                          <span className="w-4 h-4 rounded-full bg-white shadow-xs" />
+                        </span>
+                      </button>
                       <button
                         type="button"
                         onClick={handleClearLogs}
-                        className="h-7 px-2.5 rounded-lg border border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)] text-[11.5px] font-semibold text-[var(--text-secondary)]"
+                        className="h-8 px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 hover:bg-[var(--bg-subtle)] text-[11.5px] font-semibold text-[var(--text-secondary)] transition"
                       >
                         Clear
                       </button>
                     </div>
                   </div>
 
-                  <div
-                    ref={logContainerRef}
-                    role="log"
-                    aria-live="off"
-                    aria-label="Live Studio Activity Logs"
-                    onScroll={() => {
-                      const el = logContainerRef.current;
-                      if (!el) return;
-                      const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 36;
-                      if (!nearBottom && autoScroll) setAutoScroll(false);
-                    }}
-                    className="bg-[#141626] text-[#E2E8F0] font-mono text-[12px] p-4 h-[156px] overflow-y-auto space-y-1.5"
-                  >
-                    {logs.length === 0 ? (
-                      <div className="text-[#94A3B8]">
-                        [{formatLogTime(Date.now())}] <span className="text-[#60A5FA] font-semibold">INFO</span> Studio daemon sẵn sàng tại http://127.0.0.1:17510 · MCP endpoint /mcp đang lắng nghe...
-                      </div>
-                    ) : (
-                      logs.map((row) => {
-                        const lvl = (row.level || "info").toUpperCase();
-                        const lvlColor =
-                          lvl === "SUCCESS"
-                            ? "text-[#34D399]"
-                            : lvl === "ERROR"
-                              ? "text-[#F87171]"
-                              : lvl === "WARN"
-                                ? "text-[#FBBF24]"
-                                : "text-[#60A5FA]";
-                        return (
-                          <div key={row.seq} className="leading-relaxed break-words">
-                            <span className="text-[#64748B]">[{formatLogTime(row.created_at)}]</span>{" "}
-                            <span className={`font-bold ${lvlColor}`}>{lvl.padEnd(7, " ")}</span>{" "}
-                            <span className="text-[#E2E8F0]">{row.message}</span>
-                          </div>
-                        );
-                      })
-                    )}
+                  <div className="rounded-2xl bg-gradient-to-r from-[#1D203B] via-[#171A31] to-[#131629] p-4 flex items-center gap-4 shadow-inner">
+                    {/* Iconic Glowing Audio Spectrum Equalizer (matching user mockup) */}
+                    <div className="hidden sm:flex items-end gap-1.5 h-14 px-2 shrink-0" aria-hidden="true">
+                      {[
+                        { h: "h-7", delay: "0s" },
+                        { h: "h-12", delay: "0.2s" },
+                        { h: "h-9", delay: "0.45s" },
+                        { h: "h-14", delay: "0.15s" },
+                        { h: "h-8", delay: "0.35s" },
+                      ].map((b, idx) => (
+                        <span
+                          key={idx}
+                          style={{ animationDelay: b.delay }}
+                          className={`eq-bar w-2 ${b.h} rounded-full bg-gradient-to-t from-[#5B4CF5] via-[#818CF8] to-[#A78BFA] shadow-[0_0_12px_rgba(129,140,248,0.55)]`}
+                        />
+                      ))}
+                    </div>
+
+                    <div
+                      ref={logContainerRef}
+                      role="log"
+                      aria-live="off"
+                      aria-label="Live Studio Activity Logs"
+                      onScroll={() => {
+                        const el = logContainerRef.current;
+                        if (!el) return;
+                        const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 36;
+                        if (!nearBottom && autoScroll) setAutoScroll(false);
+                      }}
+                      className="flex-1 min-w-0 font-mono text-[12px] h-[132px] overflow-y-auto space-y-1.5 pr-1"
+                    >
+                      {logs.length === 0 ? (
+                        <div className="text-[#A5B4FC]">
+                          [{formatLogTime(Date.now())}] <span className="text-[#60A5FA] font-bold">INFO</span> Studio daemon sẵn sàng tại http://127.0.0.1:17510 · MCP endpoint /mcp đang lắng nghe...
+                        </div>
+                      ) : (
+                        logs.map((row) => {
+                          const lvl = (row.level || "info").toUpperCase();
+                          const lvlColor =
+                            lvl === "SUCCESS"
+                              ? "text-[#34D399]"
+                              : lvl === "ERROR"
+                                ? "text-[#F87171]"
+                                : lvl === "WARN"
+                                  ? "text-[#FBBF24]"
+                                  : "text-[#60A5FA]";
+                          return (
+                            <div key={row.seq} className="leading-relaxed break-words">
+                              <span className="text-[#7C85AE]">[{formatLogTime(row.created_at)}]</span>{" "}
+                              <span className={`font-bold ${lvlColor}`}>{lvl.padEnd(7, " ")}</span>{" "}
+                              <span className="text-[#E6EAFF]">{row.message}</span>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
                   </div>
                 </section>
               </>
@@ -1015,10 +1087,10 @@ export const App: React.FC = () => {
                     Thông tin môi trường chạy cục bộ (Node.js, HyperFrames Pro, Remotion, Concat.app và Voice Studio).
                   </p>
                 </div>
-                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-[var(--shadow-card)] space-y-3 text-[13px]">
+                <div className="studio-card rounded-[22px] p-5 space-y-3 text-[13px]">
                   <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
                     <span className="text-[var(--text-muted)]">Studio Daemon URL</span>
-                    <code className="font-mono text-[#4338CA]">{doctor?.studioUrl ?? "http://127.0.0.1:17510"}</code>
+                    <code className="font-mono text-[#5B4CF5]">{doctor?.studioUrl ?? "http://127.0.0.1:17510"}</code>
                   </div>
                   <div className="flex justify-between py-2 border-b border-[var(--border-subtle)]">
                     <span className="text-[var(--text-muted)]">Node.js Runtime</span>
@@ -1049,12 +1121,9 @@ export const App: React.FC = () => {
             )}
           </div>
 
-          {/* Right Pinned Project Preview & Quick Actions (Visible on Home) */}
+          {/* Right Pinned Floating Project Preview Card (Visible on Home) */}
           {nav === "home" && (
-            <aside
-              aria-label="Project Preview and Quick Actions"
-              className="w-full xl:w-[372px] shrink-0 border-t xl:border-t-0 xl:border-l border-[var(--border-subtle)] bg-[var(--bg-surface)]/75 p-5"
-            >
+            <div className="w-full xl:w-[360px] shrink-0">
               <ProjectInspector
                 project={activeProject}
                 selectedVariantId={selectedVariantId}
@@ -1064,7 +1133,7 @@ export const App: React.FC = () => {
                 onOpenConcat={handleOpenConcat}
                 onAnnounce={announce}
               />
-            </aside>
+            </div>
           )}
         </main>
       </div>
