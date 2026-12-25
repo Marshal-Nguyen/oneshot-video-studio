@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Check,
   Download,
@@ -455,47 +456,59 @@ export const ProjectInspector: React.FC<Props> = ({
         </div>
       )}
 
-      {/* A/B Side-by-Side Compare Modal */}
-      {compareOpen && variants.length > 1 && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Side by side variant comparison"
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setCompareOpen(false)}
-        >
+      {/* A/B Side-by-Side Compare Modal (Portaled to document.body so it centers full-viewport!) */}
+      {compareOpen &&
+        variants.length > 1 &&
+        createPortal(
           <div
-            className="bg-[var(--bg-surface)] rounded-2xl border border-[var(--border-hairline)] p-5 max-w-4xl w-full max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Side by side variant comparison"
+            className="fixed inset-0 z-[100] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setCompareOpen(false)}
           >
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-[16px] font-bold text-[var(--text-primary)]">So sánh biến thể ({project.name})</h3>
-              <button
-                type="button"
-                onClick={() => setCompareOpen(false)}
-                className="h-9 px-3 rounded-lg border border-[var(--border-control)] text-[13px] font-semibold"
-              >
-                Đóng
-              </button>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {variants.map((v) => (
-                <div key={v.id} className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-3 flex flex-col items-center">
-                  <div className="w-full max-w-[200px] aspect-[9/16] rounded-xl overflow-hidden bg-black mb-2">
-                    {v.urls.finalFull && <video src={v.urls.finalFull} controls playsInline className="w-full h-full object-cover" />}
-                  </div>
-                  <div className="w-full text-center">
-                    <div className="text-[13px] font-bold text-[var(--text-primary)]">{v.variantKey}</div>
-                    <div className="text-[12px] text-[var(--text-muted)]">
-                      {v.styleId} · {v.voiceUsed ?? "No voice"} · {v.lufs?.outputI ?? -14} LUFS
+            <div
+              className="bg-[var(--bg-surface)] rounded-[24px] border border-[var(--border-subtle)] p-5 max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-[16px] font-extrabold text-[var(--text-primary)]">So sánh biến thể ({project.name})</h3>
+                <button
+                  type="button"
+                  onClick={() => setCompareOpen(false)}
+                  className="h-9 px-3.5 rounded-xl border border-[var(--border-control)] text-[13px] font-semibold hover:bg-[var(--bg-subtle)]"
+                >
+                  Đóng
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {variants.map((v) => (
+                  <div key={v.id} className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 flex flex-col items-center">
+                    <div className="w-full max-w-[205px] aspect-[9/16] rounded-xl overflow-hidden bg-[#141626] mb-2.5 shadow-md">
+                      {v.urls.finalFull && (
+                        <video
+                          src={v.urls.finalFull}
+                          poster={v.urls.cover ?? undefined}
+                          preload="metadata"
+                          controls
+                          playsInline
+                          className="w-full h-full object-cover"
+                        />
+                      )}
+                    </div>
+                    <div className="w-full text-center">
+                      <div className="text-[13px] font-bold text-[var(--text-primary)] truncate">{v.variantKey}</div>
+                      <div className="text-[12px] text-[var(--text-muted)] truncate">
+                        {v.styleId} · {v.voiceUsed ?? "No voice"} · {v.lufs?.outputI ?? -14} LUFS
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </aside>
   );
 };

@@ -23,6 +23,7 @@ const STYLE_ACCENTS: Record<string, { bg: string; accent: string }> = {
 
 export const StyleLibraryView: React.FC<Props> = ({ styles, onRefresh, onUseStyle }) => {
   const [filterEngine, setFilterEngine] = useState<"all" | "hyperframes" | "remotion" | "custom">("all");
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [reverseOpen, setReverseOpen] = useState(false);
   const [revFile, setRevFile] = useState<File | null>(null);
@@ -111,41 +112,51 @@ export const StyleLibraryView: React.FC<Props> = ({ styles, onRefresh, onUseStyl
         ))}
       </div>
 
-      {/* 9:16 Hover-to-Play Style Cards Grid */}
+      {/* 9:16 Hover-to-Play Style Cards Grid (or crisp Empty State for Custom) */}
+      {filtered.length === 0 ? (
+        <div className="studio-card rounded-[22px] p-10 text-center space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-[#EFEFFE] dark:bg-[#252A4A] text-[#5E4FF5] mx-auto flex items-center justify-center">
+            <Sparkles className="w-6 h-6" />
+          </div>
+          <h2 className="text-[16px] font-bold text-[var(--text-primary)]">
+            {filterEngine === "custom" ? "Chưa có phong cách Custom (/reverse-style) nào" : "Không có phong cách khớp bộ lọc"}
+          </h2>
+          <p className="text-[13px] text-[var(--text-muted)] max-w-md mx-auto">
+            Tải lên 1 video TikTok hoặc IG Reels mẫu bất kỳ để hệ thống tự bóc tách bảng màu, nhịp cắt và bố cục thành preset dùng lại vĩnh viễn.
+          </p>
+          <button
+            type="button"
+            onClick={() => setReverseOpen(true)}
+            className="h-10 px-4 rounded-xl studio-gradient text-white text-[13px] font-bold inline-flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            Học Style đầu tiên từ Video Mẫu (/reverse-style)
+          </button>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {filtered.map((s) => {
           const fallback = STYLE_ACCENTS[s.id] ?? { bg: "from-[#1E1B4B] to-[#0F172A]", accent: s.recipe?.palette?.accent ?? "#818CF8" };
+          const isHovered = hoveredId === s.id;
           return (
             <article
               key={s.id}
               className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] overflow-hidden shadow-xs hover:shadow-md transition flex flex-col"
             >
-              {/* True 9:16 Sample Video Preview */}
+              {/* True 9:16 Sample Preview — Always shows crisp poster at rest, mounts/plays <video> cleanly on hover! */}
               <div
                 className={`relative aspect-[9/16] w-full bg-gradient-to-br ${fallback.bg} overflow-hidden group`}
-                onMouseEnter={(e) => {
-                  const v = e.currentTarget.querySelector("video");
-                  if (v) v.play().catch(() => {});
-                }}
-                onMouseLeave={(e) => {
-                  const v = e.currentTarget.querySelector("video");
-                  if (v) {
-                    v.pause();
-                    v.currentTime = 0;
-                  }
-                }}
+                onMouseEnter={() => setHoveredId(s.id)}
+                onMouseLeave={() => setHoveredId((prev) => (prev === s.id ? null : prev))}
               >
-                {s.sampleVideoUrl ? (
-                  <video
-                    src={s.sampleVideoUrl}
-                    poster={s.samplePosterUrl ?? undefined}
-                    muted
-                    loop
-                    playsInline
-                    preload={s.samplePosterUrl ? "none" : "metadata"}
+                {s.samplePosterUrl ? (
+                  <img
+                    src={s.samplePosterUrl}
+                    alt={`${s.name} sample preview`}
+                    loading="lazy"
                     className="w-full h-full object-cover"
                   />
-                ) : (
+                ) : !s.sampleVideoUrl ? (
                   <div className="w-full h-full flex flex-col items-center justify-center p-5 text-center text-white/90">
                     <div
                       className="w-12 h-12 rounded-2xl mb-3 flex items-center justify-center border border-white/20"
@@ -159,6 +170,18 @@ export const StyleLibraryView: React.FC<Props> = ({ styles, onRefresh, onUseStyl
                     <div className="text-[11px] text-white/70 mt-1">{s.footageToMotionRatio}</div>
                     <div className="mt-3 px-2.5 py-1 rounded-full bg-white/10 text-[10px] font-mono">Hover preview ready after sample gen</div>
                   </div>
+                ) : null}
+
+                {s.sampleVideoUrl && (isHovered || !s.samplePosterUrl) && (
+                  <video
+                    src={s.sampleVideoUrl}
+                    poster={s.samplePosterUrl ?? undefined}
+                    autoPlay={isHovered}
+                    muted
+                    loop
+                    playsInline
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
                 )}
 
                 {/* Engine & Status Badges */}
@@ -235,6 +258,7 @@ export const StyleLibraryView: React.FC<Props> = ({ styles, onRefresh, onUseStyl
           );
         })}
       </div>
+      )}
 
       {/* Reverse-Style Modal */}
       {reverseOpen && (

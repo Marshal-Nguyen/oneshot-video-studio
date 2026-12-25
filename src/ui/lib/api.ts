@@ -204,7 +204,7 @@ export const api = {
   startVoiceStudio: () =>
     reqJson<{ ok: boolean; online: boolean; voiceCount?: number; message?: string }>("/api/v1/voices/start", { method: "POST" }),
   previewVoice: (body: { voice: string; language?: string; speed?: number; text?: string }) =>
-    reqJson<{ ok: boolean; audioUrl: string }>("/api/v1/voices/preview", {
+    reqJson<{ ok: boolean; audioUrl: string; cached?: boolean; elapsedMs?: number }>("/api/v1/voices/preview", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

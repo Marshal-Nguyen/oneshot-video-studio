@@ -545,9 +545,9 @@ export const App: React.FC = () => {
               onClick={() => setDark((d) => !d)}
               aria-label={dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
               title={dark ? "Light mode" : "Dark mode"}
-              className="w-9.5 h-9.5 rounded-full bg-white/78 dark:bg-[#1A1E36]/85 backdrop-blur-md border border-white/90 dark:border-white/12 flex items-center justify-center text-[var(--text-secondary)] hover:bg-white transition shadow-2xs"
+              className="w-9.5 h-9.5 rounded-full bg-white/85 dark:bg-[#24294A] backdrop-blur-md border border-white/95 dark:border-white/18 flex items-center justify-center text-[#4B5074] dark:text-[#FDE047] hover:bg-white dark:hover:bg-[#2F3661] transition shadow-2xs"
             >
-              {dark ? <Sun size={18} weight="duotone" /> : <Moon size={18} weight="duotone" />}
+              {dark ? <Sun size={18} weight="fill" /> : <Moon size={18} weight="duotone" />}
             </button>
           </header>
 
@@ -562,7 +562,7 @@ export const App: React.FC = () => {
                 <img
                   src="/studio-art/hero-clapper.webp"
                   alt=""
-                  className="animate-hero-float hero-art-mask w-[440px] max-w-none object-contain select-none opacity-95 dark:opacity-55 mix-blend-multiply dark:mix-blend-screen"
+                  className="animate-hero-float hero-art-mask w-[440px] max-w-none object-contain select-none opacity-95 dark:opacity-70 mix-blend-multiply dark:mix-blend-lighten"
                 />
               </div>
 

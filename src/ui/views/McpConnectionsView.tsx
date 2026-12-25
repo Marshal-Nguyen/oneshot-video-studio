@@ -79,7 +79,7 @@ export const McpConnectionsView: React.FC<Props> = ({ doctor }) => {
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`flex-1 h-10 rounded-xl text-[13px] font-semibold transition ${
+              className={`flex-1 h-10 px-4 rounded-xl text-[13px] font-semibold whitespace-nowrap transition ${
                 tab === t.id ? "studio-gradient text-white shadow-xs" : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]"
               }`}
             >
@@ -103,7 +103,7 @@ export const McpConnectionsView: React.FC<Props> = ({ doctor }) => {
                     Copy
                   </button>
                 </div>
-                <pre className="rounded-xl bg-[#141626] text-[#E8EAF6] p-3.5 text-[12px] font-mono overflow-x-auto">{configs.claudeCodeCmd}</pre>
+                <pre className="rounded-xl bg-[#141626] text-[#E8EAF6] p-3.5 text-[12px] font-mono whitespace-pre-wrap break-all">{configs.claudeCodeCmd}</pre>
               </div>
               <div>
                 <div className="flex items-center justify-between mb-1.5">

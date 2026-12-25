@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AlertTriangle, Lock, Mic, Play, RefreshCw, Unlock, Upload, X, Zap } from "lucide-react";
 import { api, type VariantDto, type VoiceDto } from "../lib/api";
 
@@ -34,7 +35,8 @@ export const VoiceSwapDrawer: React.FC<Props> = ({ variant, voices, voiceStudioO
     setScript(variant.script ?? "");
     setLockScript(true);
     setError(null);
-  }, [variant?.id]);
+    if (voiceStudioOnline && voices.length > 0) setSourceTab("studio");
+  }, [variant?.id, voiceStudioOnline, voices.length]);
 
   useEffect(() => {
     if (voices.length > 0 && !selectedVoice) setSelectedVoice(voices[0].id);
@@ -99,12 +101,12 @@ export const VoiceSwapDrawer: React.FC<Props> = ({ variant, voices, voiceStudioO
     }
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Swap Voice"
-      className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex justify-end"
+      className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex justify-end"
       onClick={onClose}
     >
       <form
@@ -319,10 +321,11 @@ export const VoiceSwapDrawer: React.FC<Props> = ({ variant, voices, voiceStudioO
           )}
 
           {error && <div className="rounded-xl bg-[#FEE2E2] text-[#B91C1C] p-3 text-[12px] font-medium">{error}</div>}
+          <div className="h-4 shrink-0" aria-hidden="true" />
         </div>
 
         {/* Footer CTA */}
-        <div className="p-4 border-t border-[var(--border-hairline)] flex gap-2">
+        <div className="p-4 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] shrink-0 flex gap-2">
           <button
             type="button"
             onClick={onClose}
@@ -339,6 +342,7 @@ export const VoiceSwapDrawer: React.FC<Props> = ({ variant, voices, voiceStudioO
           </button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body,
   );
 };

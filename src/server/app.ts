@@ -429,29 +429,79 @@ export function createStudioApp(opts: {
     }
   });
 
+  // In-flight single-flight deduplication so double clicks never choke Mimvox GPU
+  const voicePreviewInFlight = new Map<string, Promise<void>>();
+
   app.post("/api/v1/voices/preview", async (c) => {
+    const t0 = Date.now();
     try {
       const body = (await c.req.json()) as { voice: string; language?: string; speed?: number; text?: string };
       if (!body.voice) return c.json({ error: "Thiếu voice ID" }, 400);
-      const lang = body.language ?? "vi";
+      const lang = (body.language ?? "vi").toLowerCase();
       const text =
         body.text?.trim() ||
         (lang.startsWith("vi")
-          ? "Xin chào, đây là giọng đọc thử cho video review sản phẩm của bạn."
-          : "Hello, this is a voice audition sample for your product review video.");
-      const speed = body.speed ?? 1.0;
+          ? "Xin chào, đây là giọng đọc thử cho video review."
+          : lang.startsWith("ja")
+            ? "こんにちは、商品レビュー用の音声サンプルです。"
+            : lang.startsWith("zh")
+              ? "你好，这是产品评测视频的配音试听。"
+              : "Hello, this is a quick voice audition for your product video.");
+      const speed = Math.max(0.75, Math.min(1.5, Number(body.speed ?? 1.0) || 1.0));
       const key = crypto.createHash("sha256").update(JSON.stringify({ voice: body.voice, lang, speed, text })).digest("hex").slice(0, 14);
       fs.mkdirSync(VOICE_PREVIEW_DIR, { recursive: true });
       const fileName = `preview-${key}.wav`;
       const outPath = path.join(VOICE_PREVIEW_DIR, fileName);
-      if (!fs.existsSync(outPath)) {
-        await resolveVoiceover(
-          { provider: "voicebox", voice: body.voice, language: lang, speed, script: text, commercialUse: false },
-          outPath,
-          STUDIO_HOME
-        );
+      let cached = fs.existsSync(outPath) && fs.statSync(outPath).size > 256;
+
+      if (!cached) {
+        let task = voicePreviewInFlight.get(key);
+        if (!task) {
+          task = (async () => {
+            // Fast-path direct TTS synthesis — skip Whisper STT alignment (+5-22s saved!) & skip FFmpeg re-encode!
+            const voiceUrl = (process.env.VOICEBOX_URL ?? "http://127.0.0.1:17493").replace(/\/+$/, "");
+            const headers: Record<string, string> = { "Content-Type": "application/json" };
+            if (process.env.VOICEBOX_API_KEY) headers.Authorization = `Bearer ${process.env.VOICEBOX_API_KEY}`;
+            const model = body.voice.startsWith("kokoro:")
+              ? "kokoro"
+              : body.voice.startsWith("qwen_custom_voice:")
+                ? "qwen_custom_voice"
+                : "mimvox";
+            const res = await fetch(`${voiceUrl}/v1/audio/speech`, {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                model,
+                voice: body.voice,
+                input: text,
+                speed,
+                response_format: "wav",
+              }),
+              signal: AbortSignal.timeout(90_000),
+            });
+            if (!res.ok) {
+              const errTxt = await res.text().catch(() => "");
+              throw new Error(`Voice Studio lỗi (${res.status}): ${errTxt.slice(0, 180)}`);
+            }
+            const buf = Buffer.from(await res.arrayBuffer());
+            if (buf.length < 256) throw new Error("Voice Studio trả về audio rỗng.");
+            const tmpPath = `${outPath}.tmp-${process.pid}`;
+            fs.writeFileSync(tmpPath, buf);
+            fs.renameSync(tmpPath, outPath);
+          })().finally(() => {
+            voicePreviewInFlight.delete(key);
+          });
+          voicePreviewInFlight.set(key, task);
+        }
+        await task;
       }
-      return c.json({ ok: true, audioUrl: `${baseUrl}/media/voice-previews/${fileName}` });
+
+      return c.json({
+        ok: true,
+        cached,
+        elapsedMs: Date.now() - t0,
+        audioUrl: `${baseUrl}/media/voice-previews/${fileName}`,
+      });
     } catch (err) {
       return c.json({ error: err instanceof Error ? err.message : String(err) }, 500);
     }

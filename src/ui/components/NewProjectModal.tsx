@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { createPortal } from "react-dom";
 import { Film, Sparkles, Upload, X } from "lucide-react";
 import { api, type StyleDto, type VoiceDto } from "../lib/api";
 
@@ -59,12 +60,12 @@ export const NewProjectModal: React.FC<Props> = ({ open, styles, voices, initial
     }
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Create new video project"
-      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={onClose}
     >
       <form
@@ -143,6 +144,7 @@ export const NewProjectModal: React.FC<Props> = ({ open, styles, voices, initial
                   <button
                     key={s.id}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => toggleStyle(s.id)}
                     className={`p-2.5 rounded-xl border-2 text-left transition ${
                       active
@@ -151,9 +153,11 @@ export const NewProjectModal: React.FC<Props> = ({ open, styles, voices, initial
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-[12px] font-bold text-[var(--text-primary)] truncate">{s.id}</span>
+                      <span className="text-[12px] font-bold text-[var(--text-primary)] truncate" title={s.name}>
+                        {s.name}
+                      </span>
                       <span
-                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
+                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase shrink-0 ${
                           s.engine === "hyperframes" ? "bg-[#E7F0FE] text-[#1D4ED8]" : "bg-[var(--bg-subtle)] text-[var(--text-muted)]"
                         }`}
                       >
@@ -226,6 +230,7 @@ export const NewProjectModal: React.FC<Props> = ({ open, styles, voices, initial
           </button>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body,
   );
 };
