@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -354,7 +355,19 @@ export function createStudioApp(opts: {
     return c.json({ ok: true, id });
   });
 
-  // ── Voice Studio Inventory & Live Audition Preview ──
+  // ── Voice Studio Inventory, 1-Click Auto-Start & Live Audition Preview ──
+  const findVoiceStudioLauncher = (): string | null => {
+    const candidates = [
+      process.env.VOICE_STUDIO_DIR ? path.join(process.env.VOICE_STUDIO_DIR, "start.sh") : "",
+      path.resolve(PACKAGE_ROOT, "..", "voice-studio", "start.sh"),
+      path.join(os.homedir(), "Projects", "voice-studio", "start.sh"),
+    ].filter(Boolean);
+    for (const p of candidates) {
+      if (fs.existsSync(p)) return p;
+    }
+    return null;
+  };
+
   app.get("/api/v1/voices", async (c) => {
     const health = await checkVoiceStudioHealth();
     const voices = health.voices.map((v) => {
@@ -368,7 +381,52 @@ export function createStudioApp(opts: {
         commercialSafe: !mimvox,
       };
     });
-    return c.json({ online: health.ok, url: health.url, error: health.error, voices });
+    return c.json({
+      online: health.ok,
+      url: health.url,
+      error: health.error,
+      canAutoStart: Boolean(findVoiceStudioLauncher()),
+      voices,
+    });
+  });
+
+  app.post("/api/v1/voices/start", async (c) => {
+    const current = await checkVoiceStudioHealth();
+    if (current.ok) {
+      return c.json({ ok: true, online: true, voiceCount: current.voices.length, message: "Voice Studio đã chạy sẵn." });
+    }
+    const launcher = findVoiceStudioLauncher();
+    if (!launcher) {
+      return c.json(
+        { error: "Không tìm thấy thư mục voice-studio trên máy (đặt cạnh repo hoặc cấu hình biến môi trường VOICE_STUDIO_DIR)." },
+        404,
+      );
+    }
+    try {
+      const logPath = path.join(STUDIO_HOME, "voice-studio.log");
+      fs.mkdirSync(STUDIO_HOME, { recursive: true });
+      const outFd = fs.openSync(logPath, "a");
+      const child = spawn("bash", [launcher], {
+        cwd: path.dirname(launcher),
+        detached: true,
+        stdio: ["ignore", outFd, outFd],
+      });
+      child.unref();
+      fs.closeSync(outFd);
+      queue.log("Đang khởi động Voice Studio (:17493) + Mimvox Engine...", { level: "info" });
+
+      for (let i = 0; i < 20; i++) {
+        await new Promise((r) => setTimeout(r, 750));
+        const h = await checkVoiceStudioHealth();
+        if (h.ok) {
+          queue.log(`Voice Studio đã sẵn sàng (${h.voices.length} giọng đọc).`, { level: "success" });
+          return c.json({ ok: true, online: true, voiceCount: h.voices.length });
+        }
+      }
+      return c.json({ ok: true, online: false, message: "Voice Studio đang khởi động nền, bấm Làm mới sau vài giây." }, 202);
+    } catch (err) {
+      return c.json({ error: err instanceof Error ? err.message : String(err) }, 500);
+    }
   });
 
   app.post("/api/v1/voices/preview", async (c) => {

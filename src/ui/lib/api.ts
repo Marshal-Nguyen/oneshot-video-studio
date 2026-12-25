@@ -200,7 +200,9 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
-  getVoices: () => reqJson<{ online: boolean; url: string; error?: string; voices: VoiceDto[] }>("/api/v1/voices"),
+  getVoices: () => reqJson<{ online: boolean; url: string; error?: string; canAutoStart?: boolean; voices: VoiceDto[] }>("/api/v1/voices"),
+  startVoiceStudio: () =>
+    reqJson<{ ok: boolean; online: boolean; voiceCount?: number; message?: string }>("/api/v1/voices/start", { method: "POST" }),
   previewVoice: (body: { voice: string; language?: string; speed?: number; text?: string }) =>
     reqJson<{ ok: boolean; audioUrl: string }>("/api/v1/voices/preview", {
       method: "POST",
