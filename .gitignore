@@ -1,6 +1,14 @@
 node_modules/
 dist/
 dist-ui/
+.venv/
+__pycache__/
+*.pyc
+services/voice-studio/frontend
+services/voice-studio/data/
+services/voice-studio/backend/.venv/
+*.tar.zst
+*.tar.gz
 .DS_Store
 *.log
 tmp/

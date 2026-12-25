@@ -23,7 +23,7 @@ export interface HyperFramesCliInfo {
   command: string | null;
   argsPrefix: string[];
   version: string | null;
-  source: "env" | "antigravity-skill" | "claude-skill" | "global-bin" | null;
+  source: "env" | "bundled-npm" | "antigravity-skill" | "claude-skill" | "global-bin" | null;
 }
 
 function runProcess(
@@ -74,6 +74,7 @@ export function findHyperFramesCli(): HyperFramesCliInfo {
     ...(process.env.HYPERFRAMES_CLI
       ? [{ path: process.env.HYPERFRAMES_CLI, isScript: process.env.HYPERFRAMES_CLI.endsWith(".mjs") || process.env.HYPERFRAMES_CLI.endsWith(".js"), source: "env" as const }]
       : []),
+    { path: path.join(PACKAGE_ROOT, "node_modules", ".bin", process.platform === "win32" ? "hyperframes.cmd" : "hyperframes"), isScript: false, source: "bundled-npm" },
     { path: path.join(home, ".gemini/config/skills/hyperframes/scripts/plugin-cli.mjs"), isScript: true, source: "antigravity-skill" },
     { path: path.join(home, ".claude/skills/hyperframes/scripts/plugin-cli.mjs"), isScript: true, source: "claude-skill" },
     { path: path.join(home, ".agents/skills/hyperframes/scripts/plugin-cli.mjs"), isScript: true, source: "antigravity-skill" },

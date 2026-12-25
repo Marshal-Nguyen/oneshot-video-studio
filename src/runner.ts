@@ -1871,6 +1871,60 @@ async function main(): Promise<void> {
   };
   const hasFlag = (flag: string) => rest.includes(flag);
 
+  if (cmd === "export-voices") {
+    const out = path.resolve(getVal("--out") ?? getVal("-o") ?? path.join(os.homedir(), `oneshot-voices-${Date.now()}.tar.gz`));
+    const studioHome = process.env.ONESHOT_STUDIO_HOME ?? path.join(os.homedir(), ".oneshot-studio");
+    const voiceHome = process.env.ONESHOT_VOICE_HOME ?? path.join(studioHome, "voice");
+    const candidates = [
+      process.env.VOICEBOX_DATA_DIR ?? "",
+      path.join(voiceHome, "data"),
+      path.resolve(PACKAGE_ROOT, "..", "voice-studio", "data"),
+    ].filter(Boolean);
+    const dataDir = candidates.find((d) => fs.existsSync(path.join(d, "voicebox.db")));
+    if (!dataDir) {
+      throw new Error("Không tìm thấy dữ liệu Voice Studio (voicebox.db) để xuất bản sao lưu.");
+    }
+    const items = ["voicebox.db", "profiles", "mimvox"].filter((name) => fs.existsSync(path.join(dataDir, name)));
+    if (items.length === 0) throw new Error(`Thư mục ${dataDir} không có hồ sơ giọng nào.`);
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    // Exclude API tokens & re-downloadable HuggingFace models for security & compact size
+    await runCmd("tar", [
+      "-czf",
+      out,
+      "--exclude=*/api/token",
+      "--exclude=*/api",
+      "--exclude=*/models",
+      "--exclude=*.tmp",
+      "-C",
+      dataDir,
+      ...items,
+    ]);
+    const sizeMB = Number((fs.statSync(out).size / (1024 * 1024)).toFixed(2));
+    console.log(JSON.stringify({ ok: true, exportedFrom: dataDir, archivePath: out, sizeMB, included: items }, null, 2));
+    return;
+  }
+
+  if (cmd === "import-voices") {
+    const archive = getVal("--in") ?? getVal("--input") ?? getVal("-i");
+    if (!archive) throw new Error("Thiếu --in <oneshot-voices.tar.gz>");
+    const absArchive = path.resolve(archive);
+    if (!fs.existsSync(absArchive)) throw new Error(`Không tìm thấy file backup: ${absArchive}`);
+    // Safety check: reject path traversal entries before extracting
+    const listing = await runCmd("tar", ["-tzf", absArchive]);
+    const unsafe = listing.stdout
+      .split(/\r?\n/)
+      .filter(Boolean)
+      .find((entry) => entry.startsWith("/") || entry.split("/").includes(".."));
+    if (unsafe) throw new Error(`Từ chối giải nén vì đường dẫn không an toàn trong archive: ${unsafe}`);
+
+    const studioHome = process.env.ONESHOT_STUDIO_HOME ?? path.join(os.homedir(), ".oneshot-studio");
+    const targetDataDir = process.env.VOICEBOX_DATA_DIR ?? path.join(process.env.ONESHOT_VOICE_HOME ?? path.join(studioHome, "voice"), "data");
+    fs.mkdirSync(targetDataDir, { recursive: true, mode: 0o700 });
+    await runCmd("tar", ["-xzf", absArchive, "-C", targetDataDir]);
+    console.log(JSON.stringify({ ok: true, importedTo: targetDataDir, archivePath: absArchive }, null, 2));
+    return;
+  }
+
   if (cmd === "reverse") {
     const ref = getVal("--ref") ?? getVal("--input") ?? getVal("-i");
     const name = getVal("--name") ?? getVal("-n");

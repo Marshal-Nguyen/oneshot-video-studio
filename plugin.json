@@ -1,7 +1,7 @@
 {
   "name": "oneshot-video-studio",
-  "displayName": "One-Shot Video Studio v3 (Studio UI + Universal MCP + 10 Styles)",
-  "version": "3.0.0",
+  "displayName": "One-Shot Video Studio v4 All-in-One (Studio UI + Voice Hub + Universal MCP)",
+  "version": "4.0.0",
   "repository": "https://github.com/Marshal-Nguyen/oneshot-video-studio",
   "description": "Compositor-style Local Video Studio Web UI + Universal MCP Server (Claude, Gemini, ChatGPT) with HyperFrames Pro GSAP + Remotion 10-Style Sample Library, /reverse-style, and 1-Click 2-Tier Voice Swap.",
   "logo": "assets/logo.svg",
