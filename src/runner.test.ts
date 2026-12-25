@@ -5,22 +5,46 @@ import {
   alignDisplayScript,
   buildStyleCaptions,
   normalizeKeywordToken,
+  resolveAudioProfileForStyle,
   solveShots,
   validateStylePreset,
   validateVariantId,
 } from "./runner.js";
+import type { CustomStyleRecipe } from "./styles/presets.js";
 
-describe("oneshot-video-studio portable runner", () => {
-  it("validates variant IDs and all 6 style presets", () => {
+describe("oneshot-video-studio portable runner (v1.1 — 8 styles + custom recipes)", () => {
+  it("validates variant IDs, all 8 built-in style presets, and custom reverse-engineered recipes", () => {
     expect(validateVariantId("v1-ig-luxury")).toBe("v1-ig-luxury");
     expect(() => validateVariantId("../escape")).toThrow();
-    expect(STYLE_PRESET_IDS).toHaveLength(6);
+    expect(STYLE_PRESET_IDS).toHaveLength(8);
+    expect(STYLE_PRESET_IDS).toContain("blueprint-xray");
+    expect(STYLE_PRESET_IDS).toContain("kinetic-launch");
+
     for (const id of STYLE_PRESET_IDS) {
       expect(validateStylePreset(id)).toBe(id);
       expect(STYLE_AUDIO_PROFILES[id]).toBeDefined();
     }
     expect(STYLE_AUDIO_PROFILES["real-native-ugc"].bgmFile).toBeNull();
     expect(() => validateStylePreset("invalid-preset")).toThrow();
+
+    // Custom recipe validation & audio routing
+    const customMap = new Map<string, CustomStyleRecipe>([
+      [
+        "paris-cafe-vlog",
+        {
+          id: "paris-cafe-vlog",
+          name: "Paris Cafe Vlog",
+          palette: { bg: "#F5EFE6", surface: "#FFFDF9", text: "#2C2119", accent: "#C87D55" },
+          typography: { headingFont: "serifLuxury", headingItalic: true },
+          layout: { mode: "polaroid", borderStyle: "hairline", transitionMode: "dissolve" },
+          audio: { bgmMood: "luxury", bgmVolume: 0.13, sfxMode: "whisper" },
+        },
+      ],
+    ]);
+    expect(validateStylePreset("paris-cafe-vlog", customMap)).toBe("paris-cafe-vlog");
+    const customAudio = resolveAudioProfileForStyle("paris-cafe-vlog", customMap);
+    expect(customAudio.bgmFile).toContain("luxury_ambient.wav");
+    expect(customAudio.sfx(15)).toHaveLength(1);
   });
 
   it("solves Voice-First shot durations and aligns captions across pauses", () => {

@@ -12,7 +12,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import type { StylePresetId } from "../styles/presets.js";
+import type { CustomStyleRecipe, StylePresetId } from "../styles/presets.js";
 
 export interface StyledShot {
   startSec: number;
@@ -78,6 +78,7 @@ export interface StyledReelProps {
   shots?: StyledShot[];
   copy?: StyledReelCopy;
   captions?: StyledCaptionCue[];
+  customRecipe?: CustomStyleRecipe | null;
 }
 
 const FONTS = {
@@ -1145,6 +1146,525 @@ const BoldEditorialZineView: React.FC<{ props: StyledReelProps }> = ({ props }) 
   );
 };
 
+/* ══════════════════════════════════════════════════════════════════════════
+   7. TECHNICAL BLUEPRINT / X-RAY SCAN (Inspired by cpp-3d-styles Parkour)
+   Real footage -> Glowing horizontal laser wipe -> Blueprint X-Ray schematic -> Real footage
+   ══════════════════════════════════════════════════════════════════════════ */
+const BlueprintXrayView: React.FC<{ props: StyledReelProps }> = ({ props }) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames, fps } = useVideoConfig();
+  const { s0, s1, s2, s3, b1, b2, b3, b4 } = resolveFourShots(props.shots, durationInFrames, fps);
+  const sec = frame / fps;
+  const active = (props.captions ?? []).find((c) => sec >= c.startSec && sec < c.endSec);
+  const copy = props.copy ?? {};
+  const product = props.productName ?? "ENGINEERING SPEC";
+
+  // Scan-in wipe over [b1, b1+22], hold X-Ray blueprint over [b1+22, b2-20], scan-out wipe back to real over [b2-20, b2]
+  const scanInEnd = Math.min(b2 - 24, b1 + 22);
+  const scanOutStart = Math.max(scanInEnd + 10, b2 - 20);
+  let scanProgress = 0; // 0 = 100% real, 1 = 100% blueprint X-Ray
+  if (frame >= b1 && frame < scanInEnd) {
+    scanProgress = interpolate(frame, [b1, scanInEnd], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  } else if (frame >= scanInEnd && frame < scanOutStart) {
+    scanProgress = 1;
+  } else if (frame >= scanOutStart && frame < b2) {
+    scanProgress = interpolate(frame, [scanOutStart, b2], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  }
+
+  const laserY = Math.round(scanProgress * 1920);
+  const isScanning = scanProgress > 0.01 && scanProgress < 0.99;
+  const xrayHold = scanProgress > 0.25;
+  const specPop = spring({ frame: Math.max(0, frame - b1 - 12), fps, config: { damping: 16, stiffness: 170 } });
+  const specs = (copy.specs && copy.specs.length > 0
+    ? copy.specs
+    : [
+        { title: "CẤU TRÚC VI LỚP", sub: "Chính xác đến từng chi tiết" },
+        { title: "TỐI ƯU HIỆU NĂNG", sub: "Vận hành êm, không dư thừa" },
+      ]
+  ).slice(0, 3);
+
+  const blueprintFilter = "grayscale(1) contrast(1.42) brightness(0.92)";
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#0B1932" }}>
+      {/* Base Real Natural Footage */}
+      <Sequence from={0} durationInFrames={b1}>
+        <FullBleedShot src={props.sourceVideoUrl} shot={s0} durationFrames={b1} filter="contrast(1.04) saturate(1.02)" />
+      </Sequence>
+      <Sequence from={b1} durationInFrames={Math.max(1, b2 - b1)}>
+        <FullBleedShot src={props.sourceVideoUrl} shot={s1} durationFrames={Math.max(1, b2 - b1)} filter="contrast(1.04) saturate(1.02)" />
+      </Sequence>
+      <Sequence from={b2} durationInFrames={Math.max(1, b3 - b2)}>
+        <FullBleedShot src={props.sourceVideoUrl} shot={s2} durationFrames={Math.max(1, b3 - b2)} filter="contrast(1.04) saturate(1.04)" fadeInFrames={8} />
+      </Sequence>
+      <Sequence from={b3} durationInFrames={Math.max(1, b4 - b3)}>
+        <FullBleedShot src={props.sourceVideoUrl} shot={s3} durationFrames={Math.max(1, b4 - b3)} filter="contrast(1.04) saturate(1.04)" fadeInFrames={8} />
+      </Sequence>
+
+      {/* Blueprint X-Ray Clipped Overlay swept cleanly by the Laser Scan Line! */}
+      {scanProgress > 0.005 ? (
+        <AbsoluteFill style={{ clipPath: `inset(0 0 ${Math.round((1 - scanProgress) * 100)}% 0)`, pointerEvents: "none" }}>
+          <Sequence from={b1} durationInFrames={Math.max(1, b2 - b1)}>
+            <FullBleedShot src={props.sourceVideoUrl} shot={s1} durationFrames={Math.max(1, b2 - b1)} filter={blueprintFilter} />
+          </Sequence>
+          {/* Architectural Cobalt Blueprint Tint + Precision Engineering Grid */}
+          <AbsoluteFill
+            style={{
+              background: "rgba(11, 56, 148, 0.72)",
+              mixBlendMode: "multiply",
+            }}
+          />
+          <AbsoluteFill
+            style={{
+              background: "linear-gradient(180deg, rgba(14,52,130,0.45) 0%, rgba(10,36,96,0.55) 100%)",
+              backgroundImage: `
+                linear-gradient(to right, rgba(147,197,253,0.18) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(147,197,253,0.18) 1px, transparent 1px),
+                linear-gradient(to right, rgba(147,197,253,0.34) 1.5px, transparent 1.5px),
+                linear-gradient(to bottom, rgba(147,197,253,0.34) 1.5px, transparent 1.5px)
+              `,
+              backgroundSize: "40px 40px, 40px 40px, 160px 160px, 160px 160px",
+            }}
+          />
+
+          {/* Architectural Dimension Crosshair & CAD Reticle */}
+          <svg width={1080} height={1920} style={{ position: "absolute", inset: 0 }}>
+            <rect x="48" y="138" width="984" height="1590" fill="none" stroke="rgba(186,230,253,0.45)" strokeWidth="1.5" strokeDasharray="10 6" />
+            <circle cx="540" cy="860" r="195" fill="none" stroke="rgba(56,189,248,0.75)" strokeWidth="2.5" strokeDasharray="14 8" />
+            <circle cx="540" cy="860" r="12" fill="none" stroke="#38BDF8" strokeWidth="2.5" />
+            <line x1="290" y1="860" x2="790" y2="860" stroke="rgba(56,189,248,0.45)" strokeWidth="1.5" />
+            <line x1="540" y1="620" x2="540" y2="1100" stroke="rgba(56,189,248,0.45)" strokeWidth="1.5" />
+          </svg>
+
+          {/* Optional Nano Banana X-Ray / Schematic Sticker */}
+          {props.stickerAssetUrl ? (
+            <div style={{ position: "absolute", top: 690, right: 64, width: 320, opacity: 0.92 * specPop, transform: `scale(${0.86 + 0.14 * specPop})` }}>
+              <Img src={props.stickerAssetUrl} style={{ width: "100%", height: "auto", filter: "drop-shadow(0 0 24px rgba(56,189,248,0.55))" }} />
+            </div>
+          ) : null}
+
+          {/* CAD Engineering Spec Callouts during X-Ray Hold */}
+          <div style={{ position: "absolute", top: 225, left: 68, right: 68, display: "flex", flexDirection: "column", gap: 16, opacity: specPop, transform: `translateY(${(1 - specPop) * 20}px)` }}>
+            <div style={{ display: "inline-flex", alignSelf: "flex-start", alignItems: "center", gap: 10, background: "rgba(14,165,233,0.22)", border: "1.5px solid #38BDF8", padding: "7px 18px", fontFamily: FONTS.mono, fontWeight: 800, fontSize: 20, color: "#E0F2FE", letterSpacing: "0.08em" }}>
+              ◈ X-RAY SCHEMATIC // {copy.badge ?? "LAYER SCAN"}
+            </div>
+            <div style={{ fontFamily: FONTS.sans, fontWeight: 800, fontSize: 48, lineHeight: 1.12, color: "#FFFFFF", textShadow: "0 3px 16px rgba(6, 18, 42, 0.72)" }}>
+              {copy.midLabel ?? "Cấu trúc hoạt động bên trong"}
+            </div>
+            <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 6 }}>
+              {specs.map((sp, i) => (
+                <div key={i} style={{ background: "rgba(7, 24, 56, 0.78)", border: "1.5px solid rgba(56,189,248,0.65)", padding: "14px 20px", minWidth: 270 }}>
+                  <div style={{ fontFamily: FONTS.mono, fontWeight: 800, fontSize: 18, color: "#38BDF8" }}>SPEC 0{i + 1}</div>
+                  <div style={{ fontFamily: FONTS.sans, fontWeight: 700, fontSize: 26, color: "#F8FAFC", marginTop: 4 }}>{sp.title}</div>
+                  {sp.sub ? <div style={{ fontFamily: FONTS.sans, fontSize: 19, color: "#BAE6FD", marginTop: 2 }}>{sp.sub}</div> : null}
+                </div>
+              ))}
+            </div>
+          </div>
+        </AbsoluteFill>
+      ) : null}
+
+      {/* Glowing Cyan Laser Scan Line */}
+      {isScanning ? (
+        <div
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            top: laserY - 4,
+            height: 6,
+            background: "#E0F2FE",
+            boxShadow: "0 0 28px 8px rgba(56, 189, 248, 0.92)",
+            zIndex: 35,
+          }}
+        />
+      ) : null}
+
+      {/* Crisp Top Engineering Telemetry Bar */}
+      <div
+        style={{
+          position: "absolute",
+          top: 66,
+          left: 52,
+          right: 52,
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          fontFamily: FONTS.mono,
+          fontWeight: 800,
+          fontSize: 19,
+          color: "#F0F9FF",
+          background: "rgba(9, 21, 44, 0.72)",
+          backdropFilter: "blur(12px)",
+          border: "1px solid rgba(147, 197, 253, 0.35)",
+          padding: "10px 18px",
+          zIndex: 40,
+        }}
+      >
+        <span>{copy.brandTag ?? `CAD // ${product.toUpperCase()}`}</span>
+        <span style={{ color: xrayHold ? "#38BDF8" : "#A7F3D0" }}>{xrayHold ? "MODE: BLUEPRINT" : "MODE: REAL 4K"}</span>
+      </div>
+
+      {/* Opening Clean Technical Headline (Beat 1) */}
+      {frame < b1 - 4 ? (
+        <div
+          style={{
+            position: "absolute",
+            top: 168,
+            left: 56,
+            right: 56,
+            opacity: interpolate(frame, [6, 18, Math.max(20, b1 - 12), Math.max(22, b1 - 4)], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
+            zIndex: 30,
+          }}
+        >
+          <div style={{ display: "inline-block", background: "rgba(9,21,44,0.82)", borderLeft: "4px solid #38BDF8", padding: "16px 24px" }}>
+            <div style={{ fontFamily: FONTS.mono, fontSize: 18, color: "#7DD3FC", letterSpacing: "0.08em" }}>
+              {copy.hookEyebrow ?? "TECHNICAL BREAKDOWN"}
+            </div>
+            <div style={{ fontFamily: FONTS.sans, fontWeight: 800, fontSize: 44, lineHeight: 1.15, color: "#FFFFFF", marginTop: 4 }}>
+              {copy.hookHeadline ?? product}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Clean Blueprint Subtitle Bar */}
+      {active ? (
+        <div style={{ position: "absolute", bottom: 182, left: 56, right: 56, display: "flex", justifyContent: "center", zIndex: 50 }}>
+          <div style={{ maxWidth: 860, background: "rgba(9, 21, 44, 0.88)", border: "1.5px solid rgba(56, 189, 248, 0.72)", padding: "14px 28px", fontFamily: FONTS.sans, fontWeight: 700, fontSize: 33, lineHeight: 1.26, color: "#F8FAFC", textAlign: "center" }}>
+            {renderInlineHighlight(active.text, active.highlight, { color: "#38BDF8", fontWeight: 800 })}
+          </div>
+        </div>
+      ) : null}
+    </AbsoluteFill>
+  );
+};
+
+/* ══════════════════════════════════════════════════════════════════════════
+   8. KINETIC TYPOGRAPHY LAUNCH FILM (Inspired by OpenAI Launch & HyperFrames)
+   Ultra-clean monochrome porcelain/obsidian kinetic beat cards + razor-sharp product macro
+   ══════════════════════════════════════════════════════════════════════════ */
+const KineticLaunchView: React.FC<{ props: StyledReelProps }> = ({ props }) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames, fps } = useVideoConfig();
+  const { s0, s1, s2, s3, b1, b2, b3, b4 } = resolveFourShots(props.shots, durationInFrames, fps);
+  const sec = frame / fps;
+  const active = (props.captions ?? []).find((c) => sec >= c.startSec && sec < c.endSec);
+  const copy = props.copy ?? {};
+  const product = props.productName ?? "THE NEW STANDARD";
+
+  // Short punchy kinetic full-screen typographic beat cards alternating with real macro footage:
+  // Card A (0..38f = 1.26s): White porcelain kinetic opener
+  // Real Beat 1..2 (38..b2-10): Crisp full-bleed product action
+  // Card B (b2-10..b2+28 = 1.26s): Obsidian black kinetic punch
+  // Real Beat 3..4 (b2+28..b4-34): Radiant payoff & smile
+  // Card C (b4-34..b4 = 1.13s): Porcelain minimal brand sign-off
+  const cardAEnd = Math.min(40, Math.round(b1 * 0.45));
+  const cardBStart = Math.max(cardAEnd + 30, b2 - 10);
+  const cardBEnd = Math.min(b3 - 10, cardBStart + 38);
+  const cardCStart = Math.max(cardBEnd + 30, b4 - 36);
+
+  const inCardA = frame < cardAEnd;
+  const inCardB = frame >= cardBStart && frame < cardBEnd;
+  const inCardC = frame >= cardCStart;
+  const isKineticCard = inCardA || inCardB || inCardC;
+
+  const cardLocal = inCardA ? frame : inCardB ? frame - cardBStart : frame - cardCStart;
+  const wordSnap = spring({ frame: cardLocal, fps, config: { damping: 14, stiffness: 260, mass: 0.65 } });
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#0A0A0C" }}>
+      {/* Real Footage Bed underneath the kinetic title beats */}
+      <Sequence from={0} durationInFrames={b1}>
+        <FullBleedShot src={props.sourceVideoUrl} shot={s0} durationFrames={b1} filter="contrast(1.06) saturate(1.02)" />
+      </Sequence>
+      <Sequence from={b1} durationInFrames={Math.max(1, b2 - b1)}>
+        <FullBleedShot src={props.sourceVideoUrl} shot={s1} durationFrames={Math.max(1, b2 - b1)} filter="contrast(1.06) saturate(1.02)" />
+      </Sequence>
+      <Sequence from={b2} durationInFrames={Math.max(1, b3 - b2)}>
+        <FullBleedShot src={props.sourceVideoUrl} shot={s2} durationFrames={Math.max(1, b3 - b2)} filter="contrast(1.05) saturate(1.04)" />
+      </Sequence>
+      <Sequence from={b3} durationInFrames={Math.max(1, b4 - b3)}>
+        <FullBleedShot src={props.sourceVideoUrl} shot={s3} durationFrames={Math.max(1, b4 - b3)} filter="contrast(1.05) saturate(1.04)" />
+      </Sequence>
+
+      {/* Kinetic Beat Card A (Porcelain White) */}
+      {inCardA ? (
+        <AbsoluteFill style={{ background: "#FAFAFA", justifyContent: "center", alignItems: "center", padding: "0 76px", zIndex: 25 }}>
+          <div style={{ textAlign: "center", transform: `translateY(${(1 - wordSnap) * 42}px) scale(${0.92 + 0.08 * wordSnap})` }}>
+            <div style={{ fontFamily: FONTS.mono, fontWeight: 700, fontSize: 21, letterSpacing: "0.22em", color: "#71717A", textTransform: "uppercase", marginBottom: 22 }}>
+              {copy.hookEyebrow ?? product}
+            </div>
+            <div style={{ fontFamily: FONTS.display, fontWeight: 900, fontSize: 94, lineHeight: 1.02, letterSpacing: "-0.045em", color: "#09090B" }}>
+              {copy.hookHeadline ?? "Tối giản đến từng giọt."}
+            </div>
+            {copy.hookSubline ? (
+              <div style={{ fontFamily: FONTS.sans, fontWeight: 500, fontSize: 34, color: "#52525B", marginTop: 26 }}>{copy.hookSubline}</div>
+            ) : null}
+          </div>
+        </AbsoluteFill>
+      ) : null}
+
+      {/* Kinetic Beat Card B (Obsidian Black High-Contrast Interrupt) */}
+      {inCardB ? (
+        <AbsoluteFill style={{ background: "#09090B", justifyContent: "center", alignItems: "center", padding: "0 76px", zIndex: 25 }}>
+          <div style={{ textAlign: "center", transform: `translateY(${(1 - wordSnap) * 38}px) scale(${0.9 + 0.1 * wordSnap})` }}>
+            <div style={{ fontFamily: FONTS.mono, fontWeight: 700, fontSize: 20, letterSpacing: "0.2em", color: "#A1A1AA", textTransform: "uppercase", marginBottom: 22 }}>
+              {copy.badge ?? "ZERO COMPROMISE"}
+            </div>
+            <div style={{ fontFamily: FONTS.display, fontWeight: 900, fontSize: 88, lineHeight: 1.04, letterSpacing: "-0.04em", color: "#FAFAFA" }}>
+              {copy.midLabel ?? "Thấm ráo tức thì."}
+            </div>
+            {copy.midSubline ? (
+              <div style={{ fontFamily: FONTS.serifEditorial, fontStyle: "italic", fontWeight: 700, fontSize: 44, color: "#D4D4D8", marginTop: 20 }}>
+                {copy.midSubline}
+              </div>
+            ) : null}
+          </div>
+        </AbsoluteFill>
+      ) : null}
+
+      {/* Kinetic Beat Card C (Clean Porcelain Brand Sign-Off) */}
+      {inCardC ? (
+        <AbsoluteFill style={{ background: "#FAFAFA", justifyContent: "center", alignItems: "center", padding: "0 76px", zIndex: 25 }}>
+          <div style={{ textAlign: "center", transform: `scale(${0.94 + 0.06 * wordSnap})` }}>
+            <div style={{ width: 64, height: 5, background: "#09090B", margin: "0 auto 28px" }} />
+            <div style={{ fontFamily: FONTS.display, fontWeight: 900, fontSize: 78, letterSpacing: "-0.04em", color: "#09090B" }}>
+              {copy.closingBrand ?? copy.brandTag ?? product}
+            </div>
+            <div style={{ fontFamily: FONTS.mono, fontWeight: 700, fontSize: 22, letterSpacing: "0.18em", color: "#52525B", marginTop: 14, textTransform: "uppercase" }}>
+              {copy.closingSub ?? "DESIGNED FOR DAILY USE"}
+            </div>
+          </div>
+        </AbsoluteFill>
+      ) : null}
+
+      {/* Minimal Corner Mark on Live Footage with subtle top legibility scrim */}
+      {!isKineticCard ? (
+        <>
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 170,
+              background: "linear-gradient(180deg, rgba(9,9,11,0.52) 0%, rgba(9,9,11,0.16) 58%, transparent 100%)",
+              pointerEvents: "none",
+              zIndex: 18,
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              top: 78,
+              left: 58,
+              right: 58,
+              display: "flex",
+              justifyContent: "space-between",
+              fontFamily: FONTS.mono,
+              fontWeight: 700,
+              fontSize: 19,
+              letterSpacing: "0.12em",
+              color: "#FFFFFF",
+              textShadow: "0 2px 12px rgba(0,0,0,0.55)",
+              zIndex: 20,
+            }}
+          >
+            <span>{(copy.brandTag ?? product).toUpperCase()}</span>
+            <span>● LIVE DEMO</span>
+          </div>
+        </>
+      ) : null}
+
+      {/* Clean Monochrome Subtitle Strip (auto-inverts on porcelain cards!) */}
+      {active && !inCardC ? (
+        <div style={{ position: "absolute", bottom: 185, left: 64, right: 64, display: "flex", justifyContent: "center", zIndex: 45 }}>
+          <div
+            style={{
+              maxWidth: 860,
+              background: inCardA ? "#09090B" : "rgba(9, 9, 11, 0.84)",
+              borderRadius: 999,
+              padding: "14px 30px",
+              fontFamily: FONTS.sans,
+              fontWeight: 700,
+              fontSize: 33,
+              lineHeight: 1.24,
+              color: "#FAFAFA",
+              textAlign: "center",
+            }}
+          >
+            {renderInlineHighlight(active.text, active.highlight, { color: "#FFFFFF", textDecoration: "underline", textUnderlineOffset: "5px", fontWeight: 800 })}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Minimal Top Hairline Progress Bar */}
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 5, background: inCardA || inCardC ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.2)", zIndex: 55 }}>
+        <div style={{ width: `${(frame / Math.max(1, durationInFrames - 1)) * 100}%`, height: "100%", background: inCardA || inCardC ? "#09090B" : "#FFFFFF" }} />
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/* ══════════════════════════════════════════════════════════════════════════
+   CUSTOM REVERSE-ENGINEERED STYLE RECIPE RENDERER (`/reverse-style`)
+   Renders ANY declarative JSON recipe saved in `custom-styles/<id>.json`
+   ══════════════════════════════════════════════════════════════════════════ */
+const CustomRecipeView: React.FC<{ props: StyledReelProps; recipe: CustomStyleRecipe }> = ({ props, recipe }) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames, fps } = useVideoConfig();
+  const { s0, s1, s2, s3, b1, b2, b3, b4 } = resolveFourShots(props.shots, durationInFrames, fps);
+  const sec = frame / fps;
+  const active = (props.captions ?? []).find((c) => sec >= c.startSec && sec < c.endSec);
+  const copy = props.copy ?? {};
+  const product = props.productName ?? recipe.name;
+
+  const headingFont = FONTS[recipe.typography.headingFont] ?? FONTS.sans;
+  const captionFont = FONTS[recipe.typography.captionFont ?? "sans"] ?? FONTS.sans;
+  const fade = recipe.layout.transitionMode === "dissolve" ? 12 : 0;
+  const currentShot = frame < b1 ? s0 : frame < b2 ? s1 : frame < b3 ? s2 : s3;
+  const isFramed = recipe.layout.mode === "framed" || recipe.layout.mode === "polaroid";
+  const isSplit = recipe.layout.mode === "split-bottom";
+  const capVar = recipe.captionStyle?.variant ?? "pill";
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: recipe.palette.bg }}>
+      {recipe.layout.showGrid ? (
+        <AbsoluteFill
+          style={{
+            backgroundImage: `linear-gradient(to right, rgba(255,255,255,0.09) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.09) 1px, transparent 1px)`,
+            backgroundSize: "48px 48px",
+          }}
+        />
+      ) : null}
+
+      {!isFramed && !isSplit ? (
+        <>
+          <Sequence from={0} durationInFrames={b1 + fade}>
+            <FullBleedShot src={props.sourceVideoUrl} shot={s0} durationFrames={b1 + fade} filter={recipe.layout.videoFilter} />
+          </Sequence>
+          <Sequence from={Math.max(0, b1 - fade)} durationInFrames={Math.max(1, b2 - b1 + fade * 2)}>
+            <FullBleedShot src={props.sourceVideoUrl} shot={s1} durationFrames={Math.max(1, b2 - b1 + fade * 2)} filter={recipe.layout.videoFilter} fadeInFrames={fade} />
+          </Sequence>
+          <Sequence from={Math.max(0, b2 - fade)} durationInFrames={Math.max(1, b3 - b2 + fade * 2)}>
+            <FullBleedShot src={props.sourceVideoUrl} shot={s2} durationFrames={Math.max(1, b3 - b2 + fade * 2)} filter={recipe.layout.videoFilter} fadeInFrames={fade} />
+          </Sequence>
+          <Sequence from={Math.max(0, b3 - fade)} durationInFrames={Math.max(1, b4 - b3 + fade)}>
+            <FullBleedShot src={props.sourceVideoUrl} shot={s3} durationFrames={Math.max(1, b4 - b3 + fade)} filter={recipe.layout.videoFilter} fadeInFrames={fade} />
+          </Sequence>
+        </>
+      ) : isSplit ? (
+        <>
+          <div style={{ position: "absolute", top: 132, left: 0, right: 0, height: 920, overflow: "hidden" }}>
+            <OffthreadVideo
+              muted
+              src={props.sourceVideoUrl}
+              startFrom={Math.max(0, Math.round(currentShot.startSec * 30))}
+              playbackRate={currentShot.playbackRate ?? 1.0}
+              style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: currentShot.objectPosition ?? "50% 24%", filter: recipe.layout.videoFilter }}
+            />
+          </div>
+          <div style={{ position: "absolute", top: 1052, left: 0, right: 0, bottom: 0, background: recipe.palette.surface, borderTop: `4px solid ${recipe.palette.accent}`, padding: "42px 58px" }}>
+            <div style={{ fontFamily: FONTS.mono, fontWeight: 700, fontSize: 20, color: recipe.palette.accent, letterSpacing: "0.08em" }}>
+              {copy.hookEyebrow ?? recipe.name.toUpperCase()}
+            </div>
+            <div style={{ fontFamily: headingFont, fontWeight: recipe.typography.headingWeight ?? 800, fontStyle: recipe.typography.headingItalic ? "italic" : "normal", fontSize: 54, lineHeight: 1.12, color: recipe.palette.text, marginTop: 12 }}>
+              {copy.midLabel ?? copy.hookHeadline ?? product}
+            </div>
+            {copy.midSubline ? (
+              <div style={{ fontFamily: captionFont, fontSize: 28, color: recipe.palette.muted ?? recipe.palette.text, opacity: 0.85, marginTop: 14 }}>{copy.midSubline}</div>
+            ) : null}
+          </div>
+        </>
+      ) : (
+        <div
+          style={{
+            position: "absolute",
+            top: 380,
+            left: 72,
+            right: 72,
+            height: 1020,
+            background: recipe.palette.surface,
+            padding: recipe.layout.mode === "polaroid" ? "24px 24px 90px" : 14,
+            border: recipe.layout.borderStyle === "bold-ink" ? `5px solid ${recipe.palette.text}` : `1.5px solid ${recipe.palette.accent}`,
+            boxShadow: recipe.layout.borderStyle === "bold-ink" ? `14px 14px 0px ${recipe.palette.text}` : "0 20px 50px rgba(0,0,0,0.22)",
+            boxSizing: "border-box",
+          }}
+        >
+          <div style={{ width: "100%", height: "100%", overflow: "hidden" }}>
+            <OffthreadVideo
+              muted
+              src={props.sourceVideoUrl}
+              startFrom={Math.max(0, Math.round(currentShot.startSec * 30))}
+              playbackRate={currentShot.playbackRate ?? 1.0}
+              style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: currentShot.objectPosition ?? "50% 24%", filter: recipe.layout.videoFilter }}
+            />
+          </div>
+        </div>
+      )}
+
+      {recipe.layout.borderStyle === "hairline" ? (
+        <div style={{ position: "absolute", inset: 36, border: `1px solid ${recipe.palette.accent}`, opacity: 0.65, pointerEvents: "none" }} />
+      ) : null}
+
+      {recipe.layout.grainOpacity && recipe.layout.grainOpacity > 0 ? (
+        <div style={{ position: "absolute", inset: 0, opacity: recipe.layout.grainOpacity, backgroundImage: "radial-gradient(rgba(0,0,0,0.8) 1px, transparent 1px)", backgroundSize: "6px 6px", pointerEvents: "none" }} />
+      ) : null}
+
+      {/* Top Brand / Viewfinder Bar */}
+      <div style={{ position: "absolute", top: 68, left: 60, right: 60, display: "flex", justifyContent: "space-between", fontFamily: FONTS.mono, fontWeight: 700, fontSize: 19, color: recipe.palette.text, zIndex: 20 }}>
+        <span>{copy.brandTag ?? product}</span>
+        <span style={{ color: recipe.palette.accent }}>{recipe.layout.showViewfinder ? `REC · 00:${String(Math.floor(sec)).padStart(2, "0")}` : (copy.badge ?? recipe.id.toUpperCase())}</span>
+      </div>
+
+      {/* Opening Hook Typography */}
+      {frame < b1 && !isSplit ? (
+        <div style={{ position: "absolute", top: 152, left: 64, right: 64, textAlign: "center", zIndex: 22 }}>
+          {copy.hookEyebrow ? (
+            <div style={{ fontFamily: FONTS.mono, fontWeight: 700, fontSize: 19, letterSpacing: "0.18em", textTransform: recipe.typography.uppercaseEyebrow ? "uppercase" : "none", color: recipe.palette.accent, marginBottom: 10 }}>
+              {copy.hookEyebrow}
+            </div>
+          ) : null}
+          <div style={{ fontFamily: headingFont, fontWeight: recipe.typography.headingWeight ?? 800, fontStyle: recipe.typography.headingItalic ? "italic" : "normal", fontSize: 60, lineHeight: 1.1, color: recipe.palette.text, textShadow: "0 4px 20px rgba(0,0,0,0.35)" }}>
+            {copy.hookHeadline ?? product}
+          </div>
+        </div>
+      ) : null}
+
+      {props.stickerAssetUrl ? (
+        <div style={{ position: "absolute", top: 440, right: 32, width: 310, zIndex: 28 }}>
+          <Img src={props.stickerAssetUrl} style={{ width: "100%", height: "auto" }} />
+        </div>
+      ) : null}
+
+      {/* Recipe-Driven Caption Strip */}
+      {active ? (
+        <div style={{ position: "absolute", bottom: recipe.captionStyle?.bottomPx ?? 195, left: 64, right: 64, display: "flex", justifyContent: "center", zIndex: 45 }}>
+          <div
+            style={{
+              maxWidth: 860,
+              fontFamily: captionFont,
+              fontWeight: capVar === "whisper" ? 500 : 700,
+              fontSize: capVar === "whisper" ? 42 : 34,
+              lineHeight: 1.26,
+              color: recipe.palette.captionText ?? "#FFFFFF",
+              textAlign: "center",
+              ...(capVar === "whisper" || capVar === "organic-shadow"
+                ? { textShadow: "0 3px 16px rgba(0,0,0,0.75)" }
+                : capVar === "boxed"
+                  ? { background: recipe.palette.captionBg ?? "rgba(11,15,25,0.92)", border: `3px solid ${recipe.palette.accent}`, boxShadow: "6px 6px 0px rgba(0,0,0,0.65)", padding: "13px 26px" }
+                  : { background: recipe.palette.captionBg ?? "rgba(15,23,42,0.82)", borderRadius: 20, padding: "14px 28px" }),
+            }}
+          >
+            {renderInlineHighlight(active.text, active.highlight, { color: recipe.palette.captionHighlight ?? recipe.palette.accent, fontWeight: 800 })}
+          </div>
+        </div>
+      ) : null}
+    </AbsoluteFill>
+  );
+};
+
 export const StyledReel: React.FC<StyledReelProps> = (props) => {
   return (
     <AbsoluteFill>
@@ -1155,6 +1675,9 @@ export const StyledReel: React.FC<StyledReelProps> = (props) => {
       {props.styleId === "warm-analog-film" ? <WarmAnalogFilmView props={props} /> : null}
       {props.styleId === "clean-clinical" ? <CleanClinicalView props={props} /> : null}
       {props.styleId === "bold-editorial-zine" ? <BoldEditorialZineView props={props} /> : null}
+      {props.styleId === "blueprint-xray" ? <BlueprintXrayView props={props} /> : null}
+      {props.styleId === "kinetic-launch" ? <KineticLaunchView props={props} /> : null}
+      {props.customRecipe ? <CustomRecipeView props={props} recipe={props.customRecipe} /> : null}
     </AbsoluteFill>
   );
 };

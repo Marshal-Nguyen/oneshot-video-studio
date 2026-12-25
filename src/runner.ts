@@ -15,10 +15,19 @@ import {
   type VoiceWord,
 } from "./clients/voice-client.js";
 import type { StyledCaptionCue, StyledReelCopy } from "./compositions/StyledReel.js";
-import { computeBundleKey, ensureBundle, renderOverlay, renderStyledReel } from "./render.js";
-import { STYLE_PRESETS, STYLE_PRESET_IDS, type StylePresetId } from "./styles/presets.js";
+import { computeBundleKey, ensureBundle, renderOverlay, renderStyledReel, renderStyledReelStills } from "./render.js";
+import {
+  BUILTIN_STYLE_PRESET_IDS,
+  STYLE_PRESETS,
+  STYLE_PRESET_IDS,
+  loadCustomStyleRecipes,
+  type BuiltinStylePresetId,
+  type CustomStyleRecipe,
+  type StylePresetId,
+} from "./styles/presets.js";
 
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const CUSTOM_STYLES_DIR = path.join(PACKAGE_ROOT, "custom-styles");
 const SFX_DIR = path.join(PACKAGE_ROOT, "assets/audio/sfx");
 const MUSIC_DIR = path.join(PACKAGE_ROOT, "assets/audio/music");
 const LUXURY_BGM_FILE = path.join(MUSIC_DIR, "luxury_ambient.wav");
@@ -42,7 +51,7 @@ export interface StyleAudioProfile {
   sfx: (durationSec: number) => SfxCue[];
 }
 
-export const STYLE_AUDIO_PROFILES: Record<StylePresetId, StyleAudioProfile> = {
+export const STYLE_AUDIO_PROFILES: Record<BuiltinStylePresetId, StyleAudioProfile> = {
   "quiet-luxury": {
     label: "Quiet Luxury / Vogue Editorial (IG Reels · Pinterest)",
     bgmFile: LUXURY_BGM_FILE,
@@ -94,7 +103,54 @@ export const STYLE_AUDIO_PROFILES: Record<StylePresetId, StyleAudioProfile> = {
       { sound: "pop", at: Number((dur * 0.8).toFixed(2)), volume: 0.24 },
     ],
   },
+  "blueprint-xray": {
+    label: "Technical Blueprint / X-Ray Scan (YouTube Shorts · TikTok Tech & Home)",
+    bgmFile: MINIMAL_BGM_FILE,
+    bgmVolume: 0.11,
+    sfx: (dur) => [
+      { sound: "click", at: 0.15, volume: 0.16 },
+      { sound: "whoosh", at: Number((dur * 0.24).toFixed(2)), volume: 0.22 },
+      { sound: "sparkle", at: Number((dur * 0.28).toFixed(2)), volume: 0.15 },
+      { sound: "whoosh", at: Number((dur * 0.52).toFixed(2)), volume: 0.2 },
+    ],
+  },
+  "kinetic-launch": {
+    label: "Kinetic Typography Launch Film (Facebook Reels · YouTube Shorts)",
+    bgmFile: MINIMAL_BGM_FILE,
+    bgmVolume: 0.13,
+    sfx: (dur) => [
+      { sound: "impact", at: 0.03, volume: 0.22 },
+      { sound: "click", at: Number((dur * 0.11).toFixed(2)), volume: 0.18 },
+      { sound: "impact", at: Number((dur * 0.52).toFixed(2)), volume: 0.22 },
+      { sound: "click", at: Number((dur * 0.92).toFixed(2)), volume: 0.18 },
+    ],
+  },
 };
+
+export function resolveAudioProfileForStyle(styleId: string, customRecipes: Map<string, CustomStyleRecipe>): StyleAudioProfile {
+  if ((BUILTIN_STYLE_PRESET_IDS as readonly string[]).includes(styleId)) {
+    return STYLE_AUDIO_PROFILES[styleId as BuiltinStylePresetId];
+  }
+  const custom = customRecipes.get(styleId);
+  if (!custom) return STYLE_AUDIO_PROFILES["quiet-luxury"];
+  const mood = custom.audio?.bgmMood ?? "minimal";
+  const bgmFile = mood === "luxury" ? LUXURY_BGM_FILE : mood === "minimal" ? MINIMAL_BGM_FILE : mood === "upbeat" ? UPBEAT_BGM_FILE : null;
+  const bgmVolume = custom.audio?.bgmVolume ?? (mood === "upbeat" ? 0.085 : 0.12);
+  const sfxMode = custom.audio?.sfxMode ?? "minimal";
+  return {
+    label: `${custom.name} (Custom Style)`,
+    bgmFile,
+    bgmVolume,
+    sfx: (dur) => {
+      if (sfxMode === "none") return [];
+      if (sfxMode === "whisper") return [{ sound: "sparkle", at: 0.35, volume: 0.1 }];
+      if (sfxMode === "punchy") return STYLE_AUDIO_PROFILES["bold-editorial-zine"].sfx(dur);
+      if (sfxMode === "scanner") return STYLE_AUDIO_PROFILES["blueprint-xray"].sfx(dur);
+      if (sfxMode === "kinetic") return STYLE_AUDIO_PROFILES["kinetic-launch"].sfx(dur);
+      return STYLE_AUDIO_PROFILES["apple-minimalist"].sfx(dur);
+    },
+  };
+}
 
 export interface RawShot {
   role?: string;
@@ -168,9 +224,14 @@ export function validateVariantId(id: unknown): string {
   return id;
 }
 
-export function validateStylePreset(stylePreset: unknown): StylePresetId {
-  if (typeof stylePreset !== "string" || !(STYLE_PRESET_IDS as readonly string[]).includes(stylePreset)) {
-    throw new Error(`stylePreset không hợp lệ (${JSON.stringify(stylePreset)}). Chọn 1 trong: ${STYLE_PRESET_IDS.join(", ")}`);
+export function validateStylePreset(stylePreset: unknown, customRecipes?: Map<string, CustomStyleRecipe>): StylePresetId {
+  const custom = customRecipes ?? loadCustomStyleRecipes(CUSTOM_STYLES_DIR);
+  if (
+    typeof stylePreset !== "string" ||
+    (!(BUILTIN_STYLE_PRESET_IDS as readonly string[]).includes(stylePreset) && !custom.has(stylePreset))
+  ) {
+    const valid = [...BUILTIN_STYLE_PRESET_IDS, ...custom.keys()];
+    throw new Error(`stylePreset không hợp lệ (${JSON.stringify(stylePreset)}). Chọn 1 trong: ${valid.join(", ")}`);
   }
   return stylePreset as StylePresetId;
 }
@@ -881,12 +942,13 @@ async function renderFromPlan(
   const allVariants = plan.variants ?? [];
   if (allVariants.length === 0) throw new Error("plan.json không có biến thể nào trong variants[]");
 
+  const customRecipes = loadCustomStyleRecipes(CUSTOM_STYLES_DIR);
   const seenIds = new Set<string>();
   for (const v of allVariants) {
     validateVariantId(v.id);
     if (seenIds.has(v.id)) throw new Error(`Trùng lặp variant.id '${v.id}'`);
     seenIds.add(v.id);
-    validateStylePreset(v.stylePreset ?? "quiet-luxury");
+    validateStylePreset(v.stylePreset ?? "quiet-luxury", customRecipes);
   }
 
   const onlySet = cliOpts.only ? new Set(cliOpts.only.split(",").map((s) => s.trim()).filter(Boolean)) : null;
@@ -975,7 +1037,8 @@ async function renderFromPlan(
 
   for (const { variant, recipeHash } of pending) {
     if (failedEarly.has(variant.id)) continue;
-    const styleId = validateStylePreset(variant.stylePreset ?? "quiet-luxury");
+    const styleId = validateStylePreset(variant.stylePreset ?? "quiet-luxury", customRecipes);
+    const customRecipe = customRecipes.get(styleId) ?? null;
     const voiceInfo = voiceResults.get(variant.id) ?? null;
     const defaultShots: RawShot[] = analysis.segments.map((s) => ({ role: s.role, start: s.start, end: s.end, speed: 1.0, snapToBoundaries: false }));
     const solved = solveShots(variant.shots && variant.shots.length > 0 ? variant.shots : defaultShots, analysis, voiceInfo?.durationSeconds ?? null);
@@ -1009,6 +1072,7 @@ async function renderFromPlan(
       })),
       copy: cfg.copy ?? {},
       captions: captions ?? [],
+      customRecipe,
       crf: variant.crf ?? 16,
     };
 
@@ -1076,7 +1140,7 @@ async function renderFromPlan(
       const voiceInfo = voiceResults.get(variant.id) ?? null;
       const warnings = [...solved.warnings, ...(voiceInfo?.warnings ?? [])];
 
-      const profile = STYLE_AUDIO_PROFILES[styled.styleId];
+      const profile = resolveAudioProfileForStyle(styled.styleId, customRecipes);
       const rawSfxList = Array.isArray(variant.sfx) ? variant.sfx : variant.autoSfx === false ? [] : profile.sfx(styled.durationSeconds);
       const resolvedSfx = rawSfxList
         .map((c) => {
@@ -1302,6 +1366,182 @@ async function renderFromPlan(
   if (manifest.failed > 0) process.exitCode = 1;
 }
 
+function rgbToHex(r: number, g: number, b: number): string {
+  return `#${[r, g, b].map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, "0")).join("").toUpperCase()}`;
+}
+
+/**
+ * Extracts dominant palette, average luminance, and accent hue from a set of sampled frames via `sharp`.
+ */
+export async function extractVideoPalette(framePaths: string[]): Promise<{
+  bg: string;
+  surface: string;
+  text: string;
+  accent: string;
+  isDark: boolean;
+  avgLuminance: number;
+  swatches: string[];
+}> {
+  const buckets = new Map<string, { count: number; r: number; g: number; b: number; sat: number; lum: number }>();
+  let lumSum = 0;
+  let lumCount = 0;
+
+  for (const fp of framePaths) {
+    if (!fs.existsSync(fp)) continue;
+    const { data, info } = await sharp(fp).resize(48, 84, { fit: "cover" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    for (let i = 0; i < info.width * info.height * 3; i += 3) {
+      const r = data[i];
+      const g = data[i + 1];
+      const b = data[i + 2];
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      lumSum += lum;
+      lumCount++;
+      const maxC = Math.max(r, g, b);
+      const minC = Math.min(r, g, b);
+      const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
+      const key = `${r >> 5}-${g >> 5}-${b >> 5}`;
+      const cur = buckets.get(key) ?? { count: 0, r: 0, g: 0, b: 0, sat: 0, lum: 0 };
+      cur.count++;
+      cur.r += r;
+      cur.g += g;
+      cur.b += b;
+      cur.sat += sat;
+      cur.lum += lum;
+      buckets.set(key, cur);
+    }
+  }
+
+  const avgLuminance = Number((lumSum / Math.max(1, lumCount)).toFixed(3));
+  const isDark = avgLuminance < 0.48;
+  const sorted = [...buckets.values()].sort((a, b) => b.count - a.count);
+  const swatches = sorted.slice(0, 5).map((b) => rgbToHex(b.r / b.count, b.g / b.count, b.b / b.count));
+
+  // Accent = highest saturation bucket with reasonable pixel share
+  const vibrant = [...buckets.values()]
+    .filter((b) => b.count >= Math.max(6, lumCount * 0.004))
+    .sort((a, b) => b.sat / b.count - a.sat / a.count)[0];
+  const accent = vibrant ? rgbToHex(vibrant.r / vibrant.count, vibrant.g / vibrant.count, vibrant.b / vibrant.count) : isDark ? "#38BDF8" : "#0E46DE";
+
+  return {
+    bg: isDark ? "#0D111C" : "#F6F5F0",
+    surface: isDark ? "#171E2E" : "#FFFFFF",
+    text: isDark ? "#F8FAFC" : "#0F172A",
+    accent,
+    isDark,
+    avgLuminance,
+    swatches,
+  };
+}
+
+/**
+ * `/reverse-style` Engine: Analyzes ANY reference viral video (cuts, pacing, color palette, audio loudness)
+ * and synthesizes a reusable `CustomStyleRecipe` JSON saved to `custom-styles/<name>.json`.
+ */
+async function reverseReferenceStyle(options: { refPath: string; styleName: string; outDir: string; save: boolean }): Promise<void> {
+  const id = validateVariantId(options.styleName.toLowerCase().replace(/[^a-z0-9._-]+/g, "-"));
+  if ((BUILTIN_STYLE_PRESET_IDS as readonly string[]).includes(id)) {
+    throw new Error(`Tên '${id}' trùng với phong cách có sẵn. Hãy đặt tên khác (ví dụ: '${id}-custom').`);
+  }
+  fs.mkdirSync(options.outDir, { recursive: true });
+  const info = await ffprobeJson(options.refPath);
+  const dur = Math.max(1, info.duration);
+
+  const cutRes = await runCmd("ffmpeg", ["-hide_banner", "-nostdin", "-i", options.refPath, "-vf", "select='gt(scene,0.22)',showinfo", "-f", "null", "-"]);
+  const cuts: number[] = [];
+  for (const m of cutRes.stderr.matchAll(/pts_time:([0-9.]+)/g)) {
+    const t = Number(Number(m[1]).toFixed(2));
+    if (t > 0.2 && t < dur - 0.2) cuts.push(t);
+  }
+  const avgCutLenSec = Number((dur / Math.max(1, cuts.length + 1)).toFixed(2));
+  const pacing = avgCutLenSec <= 2.4 ? "fast" : avgCutLenSec <= 4.5 ? "medium" : "slow";
+
+  const tmpDir = path.join(options.outDir, ".tmp-ref-frames");
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+  fs.mkdirSync(tmpDir, { recursive: true });
+  const framePaths: string[] = [];
+  const tiles: Array<{ path: string; label: string; sublabel: string }> = [];
+  for (let i = 0; i < 8; i++) {
+    const t = Number(clamp((dur * (i + 0.45)) / 8, 0.1, Math.max(0.1, dur - 0.15)).toFixed(2));
+    const fp = path.join(tmpDir, `ref_${String(i + 1).padStart(2, "0")}.jpg`);
+    await runCmd("ffmpeg", ["-hide_banner", "-nostdin", "-y", "-ss", String(t), "-i", options.refPath, "-frames:v", "1", "-q:v", "2", fp]);
+    framePaths.push(fp);
+    tiles.push({ path: fp, label: `#${i + 1} · ${t.toFixed(1)}s`, sublabel: pacing });
+  }
+  const refGridPath = await buildLabeledGrid(tiles, path.join(options.outDir, "ref_grid.jpg"), 4, 270, 480, { showCoordGrid: true });
+  const palette = await extractVideoPalette(framePaths);
+  const lufs = info.hasAudio ? await measureLoudnessLufs(options.refPath) : null;
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+
+  const recipe: CustomStyleRecipe = {
+    id,
+    name: options.styleName,
+    description: `Reverse-engineered from ${path.basename(options.refPath)} (${pacing} pacing, avg ${avgCutLenSec}s/cut, ${palette.isDark ? "dark" : "light"} tone)`,
+    sourceReference: path.basename(options.refPath),
+    recommendedChannels: pacing === "fast" ? ["TikTok", "YouTube Shorts"] : ["Instagram Reels", "Facebook Reels"],
+    palette: {
+      bg: palette.bg,
+      surface: palette.surface,
+      text: palette.text,
+      accent: palette.accent,
+      muted: palette.isDark ? "#94A3B8" : "#475569",
+      captionBg: palette.isDark ? "rgba(11,15,25,0.88)" : "rgba(15,23,42,0.84)",
+      captionText: "#FFFFFF",
+      captionHighlight: palette.accent,
+    },
+    typography: {
+      headingFont: pacing === "slow" ? "serifLuxury" : pacing === "fast" ? "display" : "sans",
+      captionFont: "sans",
+      headingWeight: pacing === "slow" ? 600 : 800,
+      headingItalic: pacing === "slow",
+      uppercaseEyebrow: true,
+    },
+    layout: {
+      mode: pacing === "fast" ? "framed" : "fullbleed",
+      borderStyle: pacing === "slow" ? "hairline" : pacing === "fast" ? "bold-ink" : "none",
+      videoFilter: palette.isDark ? "contrast(1.06) saturate(1.04)" : "contrast(1.03) brightness(1.02)",
+      grainOpacity: pacing === "slow" ? 0.05 : 0,
+      showGrid: pacing === "fast",
+      showViewfinder: false,
+      transitionMode: pacing === "slow" ? "dissolve" : "cut",
+    },
+    captionStyle: {
+      bottomPx: 195,
+      variant: pacing === "slow" ? "whisper" : pacing === "fast" ? "boxed" : "pill",
+    },
+    audio: {
+      bgmMood: pacing === "slow" ? "luxury" : pacing === "fast" ? "upbeat" : "minimal",
+      bgmVolume: pacing === "fast" ? 0.09 : 0.12,
+      sfxMode: pacing === "slow" ? "whisper" : pacing === "fast" ? "punchy" : "minimal",
+    },
+  };
+
+  const analysisOut = {
+    ok: true,
+    refPath: options.refPath,
+    refGridPath,
+    durationSeconds: Number(dur.toFixed(2)),
+    resolution: `${info.width}x${info.height}`,
+    cutCount: cuts.length,
+    avgCutLenSec,
+    pacing,
+    palette,
+    audioLufs: lufs?.input_i ? Number(lufs.input_i) : null,
+    recipeDraftPath: path.join(options.outDir, `${id}.recipe.json`),
+    savedCustomStylePath: null as string | null,
+    recipe,
+  };
+  fs.writeFileSync(analysisOut.recipeDraftPath, JSON.stringify(recipe, null, 2));
+  fs.writeFileSync(path.join(options.outDir, "style-analysis.json"), JSON.stringify(analysisOut, null, 2));
+
+  if (options.save) {
+    fs.mkdirSync(CUSTOM_STYLES_DIR, { recursive: true });
+    const dest = path.join(CUSTOM_STYLES_DIR, `${id}.json`);
+    fs.writeFileSync(dest, JSON.stringify(recipe, null, 2));
+    analysisOut.savedCustomStylePath = dest;
+  }
+  console.log(JSON.stringify(analysisOut, null, 2));
+}
+
 async function runDoctor(): Promise<void> {
   const ffmpeg = await runCmd("ffmpeg", ["-version"]).then((r) => r.code === 0).catch(() => false);
   const ffprobe = await runCmd("ffprobe", ["-version"]).then((r) => r.code === 0).catch(() => false);
@@ -1309,6 +1549,7 @@ async function runDoctor(): Promise<void> {
   const voice = await checkVoiceStudioHealth();
   const sfxCount = fs.existsSync(SFX_DIR) ? fs.readdirSync(SFX_DIR).filter((f) => f.endsWith(".wav")).length : 0;
   const musicCount = fs.existsSync(MUSIC_DIR) ? fs.readdirSync(MUSIC_DIR).filter((f) => f.endsWith(".wav")).length : 0;
+  const customRecipes = loadCustomStyleRecipes(CUSTOM_STYLES_DIR);
 
   console.log(
     JSON.stringify(
@@ -1320,7 +1561,12 @@ async function runDoctor(): Promise<void> {
         ffprobe,
         concat: { installed: Boolean(concatBin), path: concatBin, mode: concatBin ? "concat+editable-project" : "ffmpeg-fallback" },
         voiceStudio: { running: voice.ok, url: voice.url, voiceCount: voice.voices.length, voices: voice.voices.slice(0, 10).map((v) => ({ id: v.id, name: v.name, language: v.language, engine: v.engine })) },
-        remotion: { bundleKey: computeBundleKey(), stylesCount: STYLE_PRESET_IDS.length },
+        remotion: {
+          bundleKey: computeBundleKey(),
+          builtinStylesCount: BUILTIN_STYLE_PRESET_IDS.length,
+          customStylesCount: customRecipes.size,
+          customStyleIds: [...customRecipes.keys()],
+        },
         assets: { sfxCount, musicCount },
       },
       null,
@@ -1331,7 +1577,7 @@ async function runDoctor(): Promise<void> {
 
 function buildQuickPlan(
   analysis: SourceAnalysis,
-  opts: { out: string; product: string; styles: StylePresetId[]; voiceFile?: string | null; voiceScript?: string | null; language?: string; dualExport: boolean }
+  opts: { out: string; product: string; styles: StylePresetId[]; customRecipes: Map<string, CustomStyleRecipe>; voiceFile?: string | null; voiceScript?: string | null; language?: string; dualExport: boolean }
 ): PlanDoc {
   const fourShots: RawShot[] = analysis.segments.map((s) => ({ role: s.role, start: s.start, end: s.end, speed: 1.0, snapToBoundaries: false }));
   return {
@@ -1343,7 +1589,7 @@ function buildQuickPlan(
     variants: opts.styles.map((styleId, idx) => ({
       id: `v${idx + 1}-${styleId}`,
       stylePreset: styleId,
-      angle: STYLE_AUDIO_PROFILES[styleId].label,
+      angle: resolveAudioProfileForStyle(styleId, opts.customRecipes).label,
       styleConfig: {
         copy: {
           brandTag: opts.product,
@@ -1370,13 +1616,14 @@ async function main(): Promise<void> {
   if (!cmd || cmd === "--help" || cmd === "-h") {
     console.log(
       [
-        "One-Shot Video Studio (Portable 6-Style Runner):",
+        "One-Shot Video Studio (Portable 8-Style + Custom Reverse-Style Runner):",
         "  doctor:  node dist/runner.js doctor",
         "  styles:  node dist/runner.js styles",
         "  warmup:  node dist/runner.js warmup",
+        "  reverse: node dist/runner.js reverse --ref <viral-video.mp4> --name <my-style-id> [--out <dir>] [--save]",
         "  prepare: node dist/runner.js prepare --input <video.mp4> --out <dir> [--frames 12]",
         "  render:  node dist/runner.js render --plan <plan.json> [--out <dir>] [--only v1,v2] [--resume] [--no-dual-export] [--engine auto|concat|ffmpeg]",
-        "  auto:    node dist/runner.js auto --input <video.mp4> --out <dir> --product <name> --styles quiet-luxury,real-native-ugc|all [--voice-file <rec.wav>]",
+        "  auto:    node dist/runner.js auto --input <video.mp4> --out <dir> --product <name> --styles quiet-luxury,blueprint-xray,kinetic-launch|all [--voice-file <rec.wav>]",
       ].join("\n")
     );
     return;
@@ -1387,7 +1634,19 @@ async function main(): Promise<void> {
     return;
   }
   if (cmd === "styles") {
-    console.log(JSON.stringify(STYLE_PRESET_IDS.map((id) => STYLE_PRESETS[id]), null, 2));
+    const custom = loadCustomStyleRecipes(CUSTOM_STYLES_DIR);
+    const all = [
+      ...BUILTIN_STYLE_PRESET_IDS.map((id) => STYLE_PRESETS[id]),
+      ...[...custom.values()].map((c) => ({
+        id: c.id,
+        name: c.name,
+        vibe: c.description ?? "Custom reverse-engineered style",
+        recommendedChannels: c.recommendedChannels ?? ["TikTok", "Instagram Reels"],
+        defaultBgmMood: c.audio?.bgmMood ?? "minimal",
+        isCustom: true,
+      })),
+    ];
+    console.log(JSON.stringify(all, null, 2));
     return;
   }
   if (cmd === "warmup") {
@@ -1402,6 +1661,17 @@ async function main(): Promise<void> {
     return idx >= 0 && rest[idx + 1] && !rest[idx + 1].startsWith("--") ? rest[idx + 1] : undefined;
   };
   const hasFlag = (flag: string) => rest.includes(flag);
+
+  if (cmd === "reverse") {
+    const ref = getVal("--ref") ?? getVal("--input") ?? getVal("-i");
+    const name = getVal("--name") ?? getVal("-n");
+    if (!ref || !name) throw new Error("Thiếu --ref <video.mp4> hoặc --name <style-id>");
+    const absRef = path.resolve(ref);
+    if (!fs.existsSync(absRef)) throw new Error(`Không tìm thấy video mẫu: ${absRef}`);
+    const out = path.resolve(getVal("--out") ?? getVal("-o") ?? path.join(os.tmpdir(), `reverse-style-${name}`));
+    await reverseReferenceStyle({ refPath: absRef, styleName: name, outDir: out, save: hasFlag("--save") });
+    return;
+  }
 
   if (cmd === "prepare") {
     const input = getVal("--input") ?? getVal("-i");
@@ -1434,13 +1704,15 @@ async function main(): Promise<void> {
     const absIn = path.resolve(input);
     const out = path.resolve(getVal("--out") ?? getVal("-o") ?? path.join(path.dirname(absIn), `${path.parse(absIn).name}-styles`));
     const product = getVal("--product") ?? getVal("-p") ?? "Featured Product";
+    const customRecipes = loadCustomStyleRecipes(CUSTOM_STYLES_DIR);
     const stylesRaw = (getVal("--styles") ?? "quiet-luxury,apple-minimalist,real-native-ugc").split(",").map((s) => s.trim()).filter(Boolean);
-    const styles = stylesRaw.includes("all") ? [...STYLE_PRESET_IDS] : stylesRaw.map(validateStylePreset);
+    const styles = stylesRaw.includes("all") ? [...BUILTIN_STYLE_PRESET_IDS] : stylesRaw.map((s) => validateStylePreset(s, customRecipes));
     const analysis = await prepareSource(absIn, out, 12);
     const plan = buildQuickPlan(analysis, {
       out,
       product,
       styles,
+      customRecipes,
       voiceFile: getVal("--voice-file") ? path.resolve(getVal("--voice-file")!) : null,
       voiceScript: getVal("--script") ?? null,
       language: getVal("--lang") ?? "vi",
@@ -1467,5 +1739,5 @@ if (isDirect) {
   });
 }
 
-// Re-export renderOverlay for programmatic consumers
-export { renderOverlay, renderStyledReel, STYLE_PRESETS, STYLE_PRESET_IDS };
+// Re-export render helpers for programmatic consumers
+export { renderOverlay, renderStyledReel, renderStyledReelStills, STYLE_PRESETS, STYLE_PRESET_IDS };

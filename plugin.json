@@ -1,13 +1,13 @@
 {
   "name": "oneshot-video-studio",
-  "displayName": "One-Shot Video Studio (6 Styles)",
-  "version": "1.0.0",
+  "displayName": "One-Shot Video Studio (8 Styles + Reverse-Style)",
+  "version": "1.1.0",
   "repository": "https://github.com/Marshal-Nguyen/oneshot-video-studio",
-  "description": "Turn 1 one-shot product video into multi-channel organic TikTok/Reels/Shorts variants across 6 selectable visual presets (Quiet Luxury, Apple Minimalist, Real Native UGC, Warm Analog Film, Clean Clinical, Bold Editorial Zine) with Voice Studio, Remotion, and Concat.",
+  "description": "Turn 1 one-shot product video into multi-channel organic TikTok/Reels/Shorts variants across 8 built-in visual presets (Quiet Luxury, Apple Minimalist, Real Native UGC, Warm Analog Film, Clean Clinical, Bold Editorial Zine, Blueprint X-Ray, Kinetic Launch) plus /reverse-style to learn new styles from any viral reference video.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Biến video one-shot này thành 2 bản: Quiet Luxury cho IG Reels và Real Native UGC cho TikTok",
-    "Kiểm tra hệ thống dựng video (Concat, Voice Studio, 6 phong cách) trên máy tôi đã sẵn sàng chưa",
-    "Xuất 3 biến thể Apple Minimalist, Warm Analog Film và Clean Clinical dùng giọng trong Voice Studio"
+    "Biến video one-shot này thành 3 bản: Quiet Luxury cho IG, Blueprint X-Ray cho Shorts và Real Native UGC cho TikTok",
+    "Dùng reverse-style học phong cách từ video TikTok mẫu này rồi lưu thành preset mới cho sản phẩm của tôi",
+    "Kiểm tra hệ thống dựng video (Concat, Voice Studio, 8 phong cách + custom styles) trên máy tôi"
   ]
 }

@@ -6,10 +6,10 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bundle } from "@remotion/bundler";
-import { renderMedia, selectComposition } from "@remotion/renderer";
+import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
 import type { OverlayTrackProps } from "./compositions/OverlayTrack.js";
 import type { StyledCaptionCue, StyledReelCopy, StyledReelProps, StyledShot } from "./compositions/StyledReel.js";
-import type { StylePresetId } from "./styles/presets.js";
+import type { CustomStyleRecipe, StylePresetId } from "./styles/presets.js";
 
 const SERVICE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIST_DIR = path.join(SERVICE_ROOT, "dist");
@@ -274,6 +274,7 @@ export async function renderStyledReel(options: {
   shots?: StyledShot[];
   copy?: StyledReelCopy;
   captions?: StyledCaptionCue[];
+  customRecipe?: CustomStyleRecipe | null;
   outputPath: string;
   crf?: number;
   concurrency?: number;
@@ -319,6 +320,7 @@ export async function renderStyledReel(options: {
       shots: options.shots,
       copy: options.copy,
       captions: options.captions,
+      customRecipe: options.customRecipe ?? null,
     };
     const inputProps = reelProps as unknown as Record<string, unknown>;
     const composition = await selectComposition({
@@ -351,6 +353,62 @@ export async function renderStyledReel(options: {
   } catch (err) {
     fs.rmSync(tempOut, { force: true });
     throw err;
+  } finally {
+    await assetServer.close();
+  }
+}
+
+export async function renderStyledReelStills(options: {
+  styleId: StylePresetId;
+  durationSeconds: number;
+  sourceVideoPath: string;
+  stickerAssetPath?: string | null;
+  productName?: string;
+  shots?: StyledShot[];
+  copy?: StyledReelCopy;
+  captions?: StyledCaptionCue[];
+  customRecipe?: CustomStyleRecipe | null;
+  stills: Array<{ frame: number; outputPath: string }>;
+}): Promise<string[]> {
+  const serveUrl = await ensureBundle();
+  const entries: Record<string, string> = {
+    [`source${path.extname(options.sourceVideoPath) || ".mp4"}`]: options.sourceVideoPath,
+  };
+  const sourceKey = Object.keys(entries)[0];
+  let stickerKey: string | null = null;
+  if (options.stickerAssetPath && fs.existsSync(options.stickerAssetPath)) {
+    stickerKey = `sticker${path.extname(options.stickerAssetPath) || ".png"}`;
+    entries[stickerKey] = options.stickerAssetPath;
+  }
+  const assetServer = await startEphemeralAssetServer(entries);
+  try {
+    const reelProps: StyledReelProps = {
+      styleId: options.styleId,
+      durationSeconds: options.durationSeconds,
+      sourceVideoUrl: assetServer.urls[sourceKey],
+      stickerAssetUrl: stickerKey ? assetServer.urls[stickerKey] : null,
+      productName: options.productName,
+      shots: options.shots,
+      copy: options.copy,
+      captions: options.captions,
+      customRecipe: options.customRecipe ?? null,
+    };
+    const inputProps = reelProps as unknown as Record<string, unknown>;
+    const composition = await selectComposition({ serveUrl, id: "StyledReel", inputProps });
+    const saved: string[] = [];
+    for (const s of options.stills) {
+      fs.mkdirSync(path.dirname(s.outputPath), { recursive: true });
+      await renderStill({
+        composition,
+        serveUrl,
+        inputProps,
+        frame: Math.max(0, Math.min(composition.durationInFrames - 1, s.frame)),
+        output: s.outputPath,
+        imageFormat: "png",
+      });
+      saved.push(s.outputPath);
+    }
+    return saved;
   } finally {
     await assetServer.close();
   }

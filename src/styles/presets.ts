@@ -1,27 +1,80 @@
-export const STYLE_PRESET_IDS = [
+import fs from "node:fs";
+import path from "node:path";
+
+export const BUILTIN_STYLE_PRESET_IDS = [
   "quiet-luxury",
   "apple-minimalist",
   "real-native-ugc",
   "warm-analog-film",
   "clean-clinical",
   "bold-editorial-zine",
+  "blueprint-xray",
+  "kinetic-launch",
 ] as const;
 
-export type StylePresetId = (typeof STYLE_PRESET_IDS)[number];
+export type BuiltinStylePresetId = (typeof BUILTIN_STYLE_PRESET_IDS)[number];
+
+/** Backwards-compatible alias for all 8 built-in presets */
+export const STYLE_PRESET_IDS = BUILTIN_STYLE_PRESET_IDS;
+export type StylePresetId = BuiltinStylePresetId | (string & {});
 
 export interface StylePresetMeta {
-  id: StylePresetId;
+  id: string;
   name: string;
   vibe: string;
   footageToMotionRatio: string;
   recommendedChannels: string[];
   recommendedNiches: string[];
   defaultBgmMood: "luxury" | "minimal" | "upbeat" | "none";
-  defaultSfxMode: "whisper" | "minimal" | "none" | "shutter" | "clinical" | "punchy";
+  defaultSfxMode: "whisper" | "minimal" | "none" | "shutter" | "clinical" | "punchy" | "scanner" | "kinetic";
   supportsStickerAsset: boolean;
+  isCustom?: boolean;
 }
 
-export const STYLE_PRESETS: Record<StylePresetId, StylePresetMeta> = {
+export interface CustomStyleRecipe {
+  id: string;
+  name: string;
+  description?: string;
+  sourceReference?: string;
+  recommendedChannels?: string[];
+  palette: {
+    bg: string;
+    surface: string;
+    text: string;
+    accent: string;
+    muted?: string;
+    captionBg?: string;
+    captionText?: string;
+    captionHighlight?: string;
+  };
+  typography: {
+    headingFont: "sans" | "display" | "serifLuxury" | "serifEditorial" | "mono";
+    captionFont?: "sans" | "display" | "serifLuxury" | "serifEditorial" | "mono";
+    headingWeight?: number;
+    headingItalic?: boolean;
+    uppercaseEyebrow?: boolean;
+  };
+  layout: {
+    mode: "fullbleed" | "framed" | "split-bottom" | "polaroid";
+    borderStyle?: "none" | "hairline" | "bold-ink" | "glass";
+    videoFilter?: string;
+    grainOpacity?: number;
+    showGrid?: boolean;
+    showViewfinder?: boolean;
+    transitionMode?: "cut" | "dissolve" | "scan-wipe";
+  };
+  captionStyle?: {
+    bottomPx?: number;
+    variant: "whisper" | "pill" | "boxed" | "organic-shadow";
+  };
+  audio?: {
+    bgmMood: "luxury" | "minimal" | "upbeat" | "none";
+    bgmVolume?: number;
+    sfxMode?: "none" | "whisper" | "minimal" | "punchy" | "scanner" | "kinetic";
+  };
+}
+
+export const STYLE_PRESETS: Record<BuiltinStylePresetId, StylePresetMeta> = {
   "quiet-luxury": {
     id: "quiet-luxury",
     name: "Quiet Luxury / Vogue Editorial",
@@ -88,4 +141,43 @@ export const STYLE_PRESETS: Record<StylePresetId, StylePresetMeta> = {
     defaultSfxMode: "punchy",
     supportsStickerAsset: true,
   },
+  "blueprint-xray": {
+    id: "blueprint-xray",
+    name: "Technical Blueprint / X-Ray Scan",
+    vibe: "Lấy cảm hứng từ chuyển chất liệu kiến trúc Parkour: đang cảnh quay sản phẩm thật → tia quét laser chuyển sang bản vẽ kỹ thuật X-Ray lộ cơ chế bên trong → quét ngược về cảnh thật sắc nét",
+    footageToMotionRatio: "75% Real / 25% Motion",
+    recommendedChannels: ["YouTube Shorts", "TikTok Tech & Home", "Instagram Reels"],
+    recommendedNiches: ["Gia dụng thông minh", "Thiết bị làm đẹp", "Đèn / Phụ kiện bàn làm việc", "Đồ cơ khí / Tech"],
+    defaultBgmMood: "minimal",
+    defaultSfxMode: "scanner",
+    supportsStickerAsset: true,
+  },
+  "kinetic-launch": {
+    id: "kinetic-launch",
+    name: "Kinetic Typography Launch Film",
+    vibe: "Lấy cảm hứng từ OpenAI Launch Film & HyperFrames: các nhịp chữ lớn tối giản trắng sứ / đen tuyền đập theo nhịp xen kẽ cận cảnh macro sản phẩm thật, cực dễ đọc kể cả khi tắt tiếng",
+    footageToMotionRatio: "70% Real / 30% Motion",
+    recommendedChannels: ["Facebook Reels", "YouTube Shorts", "Instagram Reels"],
+    recommendedNiches: ["Ra mắt sản phẩm mới", "Thương hiệu tối giản", "Chạy chuyển đổi & retargeting"],
+    defaultBgmMood: "minimal",
+    defaultSfxMode: "kinetic",
+    supportsStickerAsset: false,
+  },
 };
+
+export function loadCustomStyleRecipes(customStylesDir: string): Map<string, CustomStyleRecipe> {
+  const map = new Map<string, CustomStyleRecipe>();
+  if (!fs.existsSync(customStylesDir)) return map;
+  for (const name of fs.readdirSync(customStylesDir)) {
+    if (!name.endsWith(".json")) continue;
+    try {
+      const parsed = JSON.parse(fs.readFileSync(path.join(customStylesDir, name), "utf8")) as CustomStyleRecipe;
+      if (parsed && typeof parsed.id === "string" && parsed.palette && parsed.typography && parsed.layout) {
+        map.set(parsed.id, parsed);
+      }
+    } catch {
+      // skip malformed recipe
+    }
+  }
+  return map;
+}
