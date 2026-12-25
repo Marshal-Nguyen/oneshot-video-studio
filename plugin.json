@@ -1,13 +1,13 @@
 {
   "name": "oneshot-video-studio",
-  "displayName": "One-Shot Video Studio v2 (HyperFrames Pro + 10 Styles)",
-  "version": "2.0.0",
+  "displayName": "One-Shot Video Studio v3 (Studio UI + Universal MCP + 10 Styles)",
+  "version": "3.0.0",
   "repository": "https://github.com/Marshal-Nguyen/oneshot-video-studio",
-  "description": "Dual-engine (HyperFrames Pro GSAP + Remotion) organic video studio turning 1 one-shot clip into 10 built-in vertical styles — headlined by Creator Reel Editorial (voice-beat auto-cuts, blur-pop kinetic type, warm serif & studio editorial) and High-Energy 128 BPM Morph Launch — plus /reverse-style.",
+  "description": "Compositor-style Local Video Studio Web UI + Universal MCP Server (Claude, Gemini, ChatGPT) with HyperFrames Pro GSAP + Remotion 10-Style Sample Library, /reverse-style, and 1-Click 2-Tier Voice Swap.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Biến video one-shot này thành bản Creator Reel Editorial cho IG/TikTok và High-Energy Morph cho Shorts",
-    "Dùng reverse-style học phong cách từ video TikTok mẫu này rồi lưu thành preset mới cho sản phẩm của tôi",
-    "Kiểm tra hệ thống dựng video (HyperFrames, Concat, Voice Studio, 10 phong cách + custom styles) trên máy tôi"
+    "Mở One-Shot Video Studio và dựng 2 bản Creator Reel Editorial & High-Energy Morph từ video one-shot này",
+    "Đổi giọng đọc cho biến thể vừa dựng bằng Voice Studio (giữ nguyên thoại cũ, Fast Re-Mux ~3 giây)",
+    "Dùng reverse-style học phong cách từ video TikTok mẫu này rồi lưu thành preset mới trong Style Library"
   ]
 }

@@ -13,5 +13,5 @@
     "declaration": false
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"],
-  "exclude": ["src/**/*.test.ts", "dist", "node_modules"]
+  "exclude": ["src/**/*.test.ts", "src/ui/**", "vite.config.ts", "dist", "dist-ui", "node_modules"]
 }

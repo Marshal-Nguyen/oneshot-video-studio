@@ -32,10 +32,10 @@ import {
   type StylePresetId,
 } from "./styles/presets.js";
 
-const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CUSTOM_STYLES_DIR = path.join(PACKAGE_ROOT, "custom-styles");
-const SFX_DIR = path.join(PACKAGE_ROOT, "assets/audio/sfx");
-const MUSIC_DIR = path.join(PACKAGE_ROOT, "assets/audio/music");
+export const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+export const CUSTOM_STYLES_DIR = path.join(PACKAGE_ROOT, "custom-styles");
+export const SFX_DIR = path.join(PACKAGE_ROOT, "assets/audio/sfx");
+export const MUSIC_DIR = path.join(PACKAGE_ROOT, "assets/audio/music");
 const LUXURY_BGM_FILE = path.join(MUSIC_DIR, "luxury_ambient.wav");
 const MINIMAL_BGM_FILE = path.join(MUSIC_DIR, "minimal_studio.wav");
 const UPBEAT_BGM_FILE = path.join(MUSIC_DIR, "demo_upbeat.wav");
@@ -43,6 +43,14 @@ const UPBEAT_BGM_FILE = path.join(MUSIC_DIR, "demo_upbeat.wav");
 const FRAME = { width: 1080, height: 1920, rateNum: 30, rateDen: 1, colorSpace: "sdr" };
 const FPS = FRAME.rateNum / FRAME.rateDen;
 const VARIANT_ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
+
+export interface RenderProgressEvent {
+  variantId?: string;
+  stage: "voice" | "visual" | "mix" | "qc" | "done" | "failed";
+  progressPct: number;
+  message: string;
+  level?: "info" | "warn" | "success" | "error";
+}
 
 export interface SfxCue {
   sound: string;
@@ -330,7 +338,7 @@ function escapeXml(str: string): string {
     .replace(/'/g, "&apos;");
 }
 
-function linkOrCopySync(src: string, dst: string): void {
+export function linkOrCopySync(src: string, dst: string): void {
   fs.rmSync(dst, { force: true });
   try {
     fs.linkSync(src, dst);
@@ -339,7 +347,7 @@ function linkOrCopySync(src: string, dst: string): void {
   }
 }
 
-function runCmd(command: string, args: string[], timeoutMs = 180_000): Promise<{ code: number; stdout: string; stderr: string }> {
+export function runCmd(command: string, args: string[], timeoutMs = 180_000): Promise<{ code: number; stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       env: { ...process.env, PATH: `${process.env.PATH ?? ""}:/opt/homebrew/bin:/usr/local/bin` },
@@ -363,7 +371,7 @@ function runCmd(command: string, args: string[], timeoutMs = 180_000): Promise<{
   });
 }
 
-async function ffprobeJson(file: string): Promise<{ duration: number; width: number; height: number; hasAudio: boolean; sizeBytes: number }> {
+export async function ffprobeJson(file: string): Promise<{ duration: number; width: number; height: number; hasAudio: boolean; sizeBytes: number }> {
   const res = await runCmd("ffprobe", ["-v", "error", "-show_format", "-show_streams", "-of", "json", file]);
   if (res.code !== 0) throw new Error(`ffprobe lỗi trên ${file}: ${res.stderr}`);
   const parsed = JSON.parse(res.stdout) as {
@@ -716,7 +724,7 @@ async function buildLabeledGrid(
   return outPath;
 }
 
-async function prepareSource(inputPath: string, outDir: string, frameCount = 12): Promise<SourceAnalysis> {
+export async function prepareSource(inputPath: string, outDir: string, frameCount = 12): Promise<SourceAnalysis> {
   fs.mkdirSync(outDir, { recursive: true });
   const count = clamp(Math.round(frameCount), 4, 24);
   const sourceSha256 = sha256File(inputPath);
@@ -816,7 +824,7 @@ async function measureLoudnessLufs(filePath: string): Promise<Record<string, str
   }
 }
 
-async function postProcessExport(
+export async function postProcessExport(
   rawMp4: string,
   outFull: string,
   outClean: string | null,
@@ -868,11 +876,12 @@ async function postProcessExport(
  * Pure FFmpeg audio/SFX/BGM assembly fallback (runs when Concat.app is absent or `--engine ffmpeg`).
  * Zero video re-encode (`-c:v copy`) + 2-pass `-14 LUFS` + dual export + preview frame extraction.
  */
-async function assembleWithFfmpegFallback(options: {
+export async function assembleWithFfmpegFallback(options: {
   visualMp4: string;
   durationSec: number;
   vDir: string;
   voicePath: string | null;
+  voiceAtempo?: number | null;
   bgmSpec: { file: string; volume: number } | null;
   sfxCues: Array<{ file: string; at: number; volume: number }>;
   dualExport: boolean;
@@ -895,8 +904,12 @@ async function assembleWithFfmpegFallback(options: {
 
   if (options.voicePath && fs.existsSync(options.voicePath)) {
     inputs.push("-i", options.voicePath);
+    const atempoClause =
+      options.voiceAtempo && Math.abs(options.voiceAtempo - 1.0) > 0.005
+        ? `,atempo=${Math.max(0.85, Math.min(1.15, options.voiceAtempo)).toFixed(4)}`
+        : "";
     filters.push(
-      `[${idx}:a]aformat=sample_rates=48000:channel_layouts=stereo,highpass=f=80,acompressor=threshold=-18dB:ratio=2.4:attack=10:release=120,volume=1.08[vo]`
+      `[${idx}:a]aformat=sample_rates=48000:channel_layouts=stereo,highpass=f=80,acompressor=threshold=-18dB:ratio=2.4:attack=10:release=120${atempoClause},apad=whole_dur=${dur.toFixed(3)},volume=1.08[vo]`
     );
     mixTags.push("[vo]");
     idx++;
@@ -971,10 +984,25 @@ async function assembleWithFfmpegFallback(options: {
   return { finalFull, finalClean, coverPath, previewTiles, lufs };
 }
 
-async function renderFromPlan(
+export async function renderFromPlan(
   planPath: string,
-  cliOpts: { out?: string; only?: string | null; resume?: boolean; dualExport?: boolean; engine?: "auto" | "concat" | "ffmpeg" } = {}
-): Promise<void> {
+  cliOpts: {
+    out?: string;
+    only?: string | null;
+    resume?: boolean;
+    dualExport?: boolean;
+    engine?: "auto" | "concat" | "ffmpeg";
+    onProgress?: (ev: RenderProgressEvent) => void;
+    setExitCodeOnFail?: boolean;
+  } = {}
+): Promise<Record<string, unknown>> {
+  const emit = (ev: RenderProgressEvent) => {
+    try {
+      cliOpts.onProgress?.(ev);
+    } catch {
+      // ignore listener errors
+    }
+  };
   const plan = JSON.parse(fs.readFileSync(planPath, "utf8")) as PlanDoc;
   const planDir = path.dirname(planPath);
   const sourcePath = path.resolve(planDir, plan.source);
@@ -1070,12 +1098,15 @@ async function renderFromPlan(
     }
 
     try {
+      emit({ variantId: variant.id, stage: "voice", progressPct: 12, message: `Đang chuẩn bị giọng đọc cho ${variant.id}...` });
       const res = await resolveVoiceover(variant.voice, cacheWav, planDir);
       fs.writeFileSync(cacheMeta, JSON.stringify(res, null, 2));
       voiceResults.set(variant.id, { ...res, cached: false });
+      emit({ variantId: variant.id, stage: "voice", progressPct: 25, message: `✓ Voice ${variant.id} (${res.durationSeconds}s, ${res.words.length} words)`, level: "success" });
       console.log(`[Stage A: Voice] ✓ ${variant.id} (${res.durationSeconds}s, ${res.words.length} words)`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
+      emit({ variantId: variant.id, stage: "failed", progressPct: 20, message: `Voice lỗi (${variant.id}): ${msg}`, level: "error" });
       console.error(`[Stage A: Voice] ✗ ${variant.id}: ${msg}`);
       failedEarly.add(variant.id);
       recordFailure(variant, recipeHash, "voice", msg);
@@ -1149,6 +1180,7 @@ async function renderFromPlan(
       }
 
       try {
+        emit({ variantId: variant.id, stage: "visual", progressPct: 35, message: `HyperFrames Pro đang dựng ${variant.id} (${styleId}, ${solved.totalDuration}s)...` });
         console.log(`[Stage B: HyperFrames] Đang dựng ${variant.id} (${styleId}, ${solved.totalDuration}s, voice-beat sync)...`);
         const rendered = await renderHyperFramesReel({
           styleId,
@@ -1172,9 +1204,11 @@ async function renderFromPlan(
           visualEngine: "hyperframes",
           cuts: rendered.cuts,
         });
+        emit({ variantId: variant.id, stage: "visual", progressPct: 65, message: `✓ HyperFrames xong ${variant.id} (${rendered.cuts.length} điểm cắt khớp voice)`, level: "success" });
         console.log(`[Stage B: HyperFrames] ✓ ${variant.id} (${styleId}, ${rendered.durationSeconds}s, cuts: ${rendered.cuts.join("s, ")}s)`);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
+        emit({ variantId: variant.id, stage: "failed", progressPct: 45, message: `HyperFrames lỗi (${variant.id}): ${msg}`, level: "error" });
         console.error(`[Stage B: HyperFrames] ✗ ${variant.id}: ${msg}`);
         failedEarly.add(variant.id);
         recordFailure(variant, recipeHash, "hyperframes", msg);
@@ -1218,12 +1252,15 @@ async function renderFromPlan(
     }
 
     try {
+      emit({ variantId: variant.id, stage: "visual", progressPct: 35, message: `Remotion đang dựng ${variant.id} (${styleId}, ${solved.totalDuration}s)...` });
       console.log(`[Stage B: Remotion] Đang render ${variant.id} (${styleId}, ${solved.totalDuration}s)...`);
       const rendered = await renderStyledReel({ ...reelSpec, outputPath: cacheFile, concurrency: 3 });
       styledById.set(variant.id, { path: cacheFile, styleId, durationSeconds: rendered.durationSeconds, captionsCount: reelSpec.captions.length, cached: false, visualEngine: "remotion" });
+      emit({ variantId: variant.id, stage: "visual", progressPct: 65, message: `✓ Remotion xong ${variant.id} (${rendered.durationSeconds}s)`, level: "success" });
       console.log(`[Stage B: Remotion] ✓ ${variant.id} (${styleId}, ${rendered.durationSeconds}s)`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
+      emit({ variantId: variant.id, stage: "failed", progressPct: 45, message: `Remotion lỗi (${variant.id}): ${msg}`, level: "error" });
       console.error(`[Stage B: Remotion] ✗ ${variant.id}: ${msg}`);
       failedEarly.add(variant.id);
       recordFailure(variant, recipeHash, "remotion", msg);
@@ -1288,6 +1325,7 @@ async function renderFromPlan(
 
       try {
         if (concatClient) {
+          emit({ variantId: variant.id, stage: "mix", progressPct: 72, message: `Concat v${concatVersion} đang lắp timeline & mix âm thanh cho ${variant.id}` });
           const projectName = "concat-project";
           const projectPath = path.join(vDir, projectName);
           fs.rmSync(projectPath, { recursive: true, force: true });
@@ -1297,14 +1335,14 @@ async function renderFromPlan(
           const initTl = (await edit("timeline_read", {})).timeline as { tracks: Array<{ id: string }> };
           const mainTrack = initTl.tracks[0].id;
 
-          const styledCopy = path.join(vDir, `styled-${styled.styleId}.mp4`);
-          linkOrCopySync(styled.path, styledCopy);
-          const visId = String((await edit("media_import", { file: styledCopy })).createdId);
+          const visualMaster = path.join(vDir, "visual-master.mp4");
+          linkOrCopySync(styled.path, visualMaster);
+          const visId = String((await edit("media_import", { file: visualMaster })).createdId);
           await edit("clip_add", { mediaId: visId, trackId: mainTrack, start: 0 });
           const dur = styled.durationSeconds;
 
-          if (voiceInfo?.outputPath) {
-            const voiceCopy = path.join(vDir, "voiceover.wav");
+          const voiceCopy = voiceInfo?.outputPath ? path.join(vDir, "voiceover.wav") : null;
+          if (voiceInfo?.outputPath && voiceCopy) {
             linkOrCopySync(voiceInfo.outputPath, voiceCopy);
             const vMid = String((await edit("media_import", { file: voiceCopy })).createdId);
             const vTrack = String((await edit("track_add", { bottom: true })).createdId);
@@ -1397,9 +1435,16 @@ async function renderFromPlan(
             id: variant.id,
             status: "done",
             engine: "concat",
+            visualEngine: styled.visualEngine,
             stylePreset: styled.styleId,
             angle: variant.angle ?? profile.label,
             concatProject: projectPath,
+            visualMaster: path.join(vDir, "visual-master.mp4"),
+            voiceoverPath: voiceInfo?.outputPath ? path.join(vDir, "voiceover.wav") : null,
+            voiceUsed: voiceInfo?.voiceUsed ?? null,
+            script: variant.voice?.script ?? variant.voice?.captionScript ?? null,
+            captionScript: variant.voice?.captionScript ?? variant.voice?.script ?? null,
+            cuts: styled.cuts ?? [],
             finalFull,
             finalClean,
             cover: coverPath,
@@ -1413,16 +1458,27 @@ async function renderFromPlan(
             lufs,
             warnings,
           };
+          fs.writeFileSync(
+            path.join(vDir, "recipe.json"),
+            JSON.stringify({ variant, styleId: styled.styleId, cuts: styled.cuts ?? [], voiceInfo, resolvedBgm, resolvedSfx }, null, 2)
+          );
           resultsById.set(variant.id, entry);
           fs.writeFileSync(stateFile, JSON.stringify({ status: "done", recipeHash, result: entry }, null, 2));
+          emit({ variantId: variant.id, stage: "qc", progressPct: 95, message: `✓ ${variant.id} đạt ${lufs?.outputI ?? "silent"} LUFS (${finalMeta.duration.toFixed(1)}s)`, level: "success" });
           console.log(`[Stage C: Concat] ✓ ${variant.id} (${styled.styleId}, ${finalMeta.duration.toFixed(2)}s, ${entry.sizeKB} KB, ${lufs?.outputI ?? "silent"} LUFS)`);
         } else {
           // Seamless FFmpeg fallback (zero Concat dependency!)
+          emit({ variantId: variant.id, stage: "mix", progressPct: 72, message: `FFmpeg đang mix giọng + nhạc + SFX & chuẩn hóa -14 LUFS cho ${variant.id}` });
+          const visualMaster = path.join(vDir, "visual-master.mp4");
+          linkOrCopySync(styled.path, visualMaster);
+          const voiceCopy = voiceInfo?.outputPath ? path.join(vDir, "voiceover.wav") : null;
+          if (voiceInfo?.outputPath && voiceCopy) linkOrCopySync(voiceInfo.outputPath, voiceCopy);
+
           const res = await assembleWithFfmpegFallback({
-            visualMp4: styled.path,
+            visualMp4: visualMaster,
             durationSec: styled.durationSeconds,
             vDir,
-            voicePath: voiceInfo?.outputPath ?? null,
+            voicePath: voiceCopy,
             bgmSpec: resolvedBgm,
             sfxCues: resolvedSfx,
             dualExport,
@@ -1432,9 +1488,16 @@ async function renderFromPlan(
             id: variant.id,
             status: "done",
             engine: "ffmpeg",
+            visualEngine: styled.visualEngine,
             stylePreset: styled.styleId,
             angle: variant.angle ?? profile.label,
             concatProject: null,
+            visualMaster,
+            voiceoverPath: voiceCopy,
+            voiceUsed: voiceInfo?.voiceUsed ?? null,
+            script: variant.voice?.script ?? variant.voice?.captionScript ?? null,
+            captionScript: variant.voice?.captionScript ?? variant.voice?.script ?? null,
+            cuts: styled.cuts ?? [],
             finalFull: res.finalFull,
             finalClean: res.finalClean,
             cover: res.coverPath,
@@ -1448,8 +1511,13 @@ async function renderFromPlan(
             lufs: res.lufs,
             warnings,
           };
+          fs.writeFileSync(
+            path.join(vDir, "recipe.json"),
+            JSON.stringify({ variant, styleId: styled.styleId, cuts: styled.cuts ?? [], voiceInfo, resolvedBgm, resolvedSfx }, null, 2)
+          );
           resultsById.set(variant.id, entry);
           fs.writeFileSync(stateFile, JSON.stringify({ status: "done", recipeHash, result: entry }, null, 2));
+          emit({ variantId: variant.id, stage: "qc", progressPct: 95, message: `✓ ${variant.id} đạt ${res.lufs?.outputI ?? "silent"} LUFS (${finalMeta.duration.toFixed(1)}s)`, level: "success" });
           console.log(`[Stage C: FFmpeg] ✓ ${variant.id} (${styled.styleId}, ${finalMeta.duration.toFixed(2)}s, ${entry.sizeKB} KB, ${res.lufs?.outputI ?? "silent"} LUFS)`);
         }
       } catch (err) {
@@ -1488,8 +1556,10 @@ async function renderFromPlan(
     variants: ordered.map(({ previewTiles: _pt, ...rest }) => rest),
   };
   fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+  emit({ stage: manifest.failed > 0 && manifest.succeeded === 0 ? "failed" : "done", progressPct: 100, message: `Hoàn tất ${manifest.succeeded}/${ordered.length} biến thể`, level: manifest.failed > 0 ? "warn" : "success" });
   console.log(`[Stage D: QC] Hoàn tất ${manifest.succeeded}/${ordered.length}. QC Sheet: ${qcSheetPath ?? "none"} · Manifest: ${manifestPath}`);
-  if (manifest.failed > 0) process.exitCode = 1;
+  if (manifest.failed > 0 && cliOpts.setExitCodeOnFail !== false) process.exitCode = 1;
+  return manifest;
 }
 
 function rgbToHex(r: number, g: number, b: number): string {
@@ -1563,7 +1633,7 @@ export async function extractVideoPalette(framePaths: string[]): Promise<{
  * `/reverse-style` Engine: Analyzes ANY reference viral video (cuts, pacing, color palette, audio loudness)
  * and synthesizes a reusable `CustomStyleRecipe` JSON saved to `custom-styles/<name>.json`.
  */
-async function reverseReferenceStyle(options: { refPath: string; styleName: string; outDir: string; save: boolean }): Promise<void> {
+export async function reverseReferenceStyle(options: { refPath: string; styleName: string; outDir: string; save: boolean }): Promise<Record<string, unknown>> {
   const id = validateVariantId(options.styleName.toLowerCase().replace(/[^a-z0-9._-]+/g, "-"));
   if ((BUILTIN_STYLE_PRESET_IDS as readonly string[]).includes(id)) {
     throw new Error(`Tên '${id}' trùng với phong cách có sẵn. Hãy đặt tên khác (ví dụ: '${id}-custom').`);
@@ -1656,19 +1726,21 @@ async function reverseReferenceStyle(options: { refPath: string; styleName: stri
     savedCustomStylePath: null as string | null,
     recipe,
   };
-  fs.writeFileSync(analysisOut.recipeDraftPath, JSON.stringify(recipe, null, 2));
-  fs.writeFileSync(path.join(options.outDir, "style-analysis.json"), JSON.stringify(analysisOut, null, 2));
-
   if (options.save) {
     fs.mkdirSync(CUSTOM_STYLES_DIR, { recursive: true });
     const dest = path.join(CUSTOM_STYLES_DIR, `${id}.json`);
-    fs.writeFileSync(dest, JSON.stringify(recipe, null, 2));
+    const tmpDest = `${dest}.tmp-${process.pid}`;
+    fs.writeFileSync(tmpDest, JSON.stringify(recipe, null, 2));
+    fs.renameSync(tmpDest, dest);
     analysisOut.savedCustomStylePath = dest;
   }
+  fs.writeFileSync(analysisOut.recipeDraftPath, JSON.stringify(recipe, null, 2));
+  fs.writeFileSync(path.join(options.outDir, "style-analysis.json"), JSON.stringify(analysisOut, null, 2));
   console.log(JSON.stringify(analysisOut, null, 2));
+  return analysisOut;
 }
 
-async function runDoctor(): Promise<void> {
+export async function getDoctorReport(): Promise<Record<string, unknown>> {
   const ffmpeg = await runCmd("ffmpeg", ["-version"]).then((r) => r.code === 0).catch(() => false);
   const ffprobe = await runCmd("ffprobe", ["-version"]).then((r) => r.code === 0).catch(() => false);
   const concatBin = ConcatMcpClient.findBinary();
@@ -1678,37 +1750,40 @@ async function runDoctor(): Promise<void> {
   const customRecipes = loadCustomStyleRecipes(CUSTOM_STYLES_DIR);
   const hf = await getHyperFramesStatus();
 
-  console.log(
-    JSON.stringify(
-      {
-        ok: ffmpeg && ffprobe,
-        pluginRoot: PACKAGE_ROOT,
-        nodeVersion: process.version,
-        ffmpeg,
-        ffprobe,
-        hyperframes: {
-          installed: hf.available,
-          version: hf.version,
-          source: hf.source,
-          styles: [...HYPERFRAMES_STYLE_IDS],
-        },
-        concat: { installed: Boolean(concatBin), path: concatBin, mode: concatBin ? "concat+editable-project" : "ffmpeg-fallback" },
-        voiceStudio: { running: voice.ok, url: voice.url, voiceCount: voice.voices.length, voices: voice.voices.slice(0, 10).map((v) => ({ id: v.id, name: v.name, language: v.language, engine: v.engine })) },
-        remotion: {
-          bundleKey: computeBundleKey(),
-          builtinStylesCount: BUILTIN_STYLE_PRESET_IDS.length,
-          customStylesCount: customRecipes.size,
-          customStyleIds: [...customRecipes.keys()],
-        },
-        assets: { sfxCount, musicCount },
-      },
-      null,
-      2
-    )
-  );
+  return {
+    ok: ffmpeg && ffprobe,
+    pluginRoot: PACKAGE_ROOT,
+    nodeVersion: process.version,
+    ffmpeg,
+    ffprobe,
+    hyperframes: {
+      installed: hf.available,
+      version: hf.version,
+      source: hf.source,
+      styles: [...HYPERFRAMES_STYLE_IDS],
+    },
+    concat: { installed: Boolean(concatBin), path: concatBin, mode: concatBin ? "concat+editable-project" : "ffmpeg-fallback" },
+    voiceStudio: {
+      running: voice.ok,
+      url: voice.url,
+      voiceCount: voice.voices.length,
+      voices: voice.voices.slice(0, 20).map((v) => ({ id: v.id, name: v.name, language: v.language, engine: v.engine })),
+    },
+    remotion: {
+      bundleKey: computeBundleKey(),
+      builtinStylesCount: BUILTIN_STYLE_PRESET_IDS.length,
+      customStylesCount: customRecipes.size,
+      customStyleIds: [...customRecipes.keys()],
+    },
+    assets: { sfxCount, musicCount },
+  };
 }
 
-function buildQuickPlan(
+async function runDoctor(): Promise<void> {
+  console.log(JSON.stringify(await getDoctorReport(), null, 2));
+}
+
+export function buildQuickPlan(
   analysis: SourceAnalysis,
   opts: { out: string; product: string; styles: StylePresetId[]; customRecipes: Map<string, CustomStyleRecipe>; voiceFile?: string | null; voiceScript?: string | null; language?: string; dualExport: boolean; cutout?: boolean }
 ): PlanDoc {

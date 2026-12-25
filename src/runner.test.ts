@@ -1,5 +1,12 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { detectVoiceBeatCuts, isHyperFramesStyle } from "./hyperframes.js";
+import { evaluateVoiceSwapTier } from "./core/voice-swap.js";
+import { StudioStore } from "./server/store.js";
+import { StudioQueue } from "./server/queue.js";
+import { createStudioApp } from "./server/app.js";
 import {
   STYLE_AUDIO_PROFILES,
   STYLE_PRESET_IDS,
@@ -98,5 +105,152 @@ describe("oneshot-video-studio portable runner (v2.0 — HyperFrames Pro + 10 st
     expect(cues[0].highlight).toBe("ngại kem mắt,");
     expect(cues[1].highlight).toBe("thấm ráo luôn.");
     expect(cues[0].endSec).toBeLessThanOrEqual(cues[1].startSec);
+  });
+});
+
+describe("oneshot-video-studio v3.0 — StudioStore, 2-Tier Voice Swap & Universal MCP Server", () => {
+  it("enforces Vietnamese tonal ±10% cap vs English ±12% and script-change escalation in evaluateVoiceSwapTier", () => {
+    // Vietnamese within 10% -> fast_remux
+    const viFast = evaluateVoiceSwapTier({
+      hasVisualMaster: true,
+      oldScript: "Thật ra mình ngại kem mắt, nhưng chấm 3 hạt thấm ráo luôn.",
+      newScript: null,
+      oldDurationSec: 15.0,
+      newDurationSec: 16.2, // +8%
+      language: "vi",
+      requestedMode: "auto",
+    });
+    expect(viFast.recommendedTier).toBe("fast_remux");
+    expect(viFast.tonalThreshold).toBe(0.1);
+    expect(viFast.atempoApplied).toBeGreaterThan(1.0);
+    expect(viFast.atempoApplied).toBeLessThanOrEqual(1.1);
+
+    // Vietnamese exceeding 10% (+11.5%) -> auto escalates to smart_resync
+    const viEscalate = evaluateVoiceSwapTier({
+      hasVisualMaster: true,
+      oldScript: "Same script",
+      newScript: "Same script",
+      oldDurationSec: 15.0,
+      newDurationSec: 16.8, // +12%
+      language: "vi",
+      requestedMode: "auto",
+    });
+    expect(viEscalate.recommendedTier).toBe("smart_resync");
+
+    // English within 12% (+11%) -> fast_remux
+    const enFast = evaluateVoiceSwapTier({
+      hasVisualMaster: true,
+      oldScript: "Same English script",
+      newScript: "Same English script",
+      oldDurationSec: 15.0,
+      newDurationSec: 16.65, // +11%
+      language: "en",
+      requestedMode: "auto",
+    });
+    expect(enFast.recommendedTier).toBe("fast_remux");
+    expect(enFast.tonalThreshold).toBe(0.12);
+
+    // Script changed -> smart_resync
+    const scriptChanged = evaluateVoiceSwapTier({
+      hasVisualMaster: true,
+      oldScript: "Original review line",
+      newScript: "Completely rewritten product hook",
+      oldDurationSec: 15.0,
+      newDurationSec: 15.1,
+      language: "vi",
+      requestedMode: "auto",
+    });
+    expect(scriptChanged.recommendedTier).toBe("smart_resync");
+    expect(scriptChanged.scriptChanged).toBe(true);
+  });
+
+  it("persists projects/variants/tokens in SQLite WAL store and exposes 15 MCP tools + remote Bearer auth guard", async () => {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), "oneshot-v3-test-"));
+    const dbPath = path.join(tmpDir, "studio.db");
+    const store = new StudioStore(dbPath);
+    const queue = new StudioQueue(store);
+    const app = createStudioApp({ store, queue, port: 17510, localToken: "local-dev-secret" });
+
+    try {
+      // 1. Store CRUD + API token SHA-256 verification
+      const proj = store.createProject({
+        name: "Serum Review Test",
+        product: "Glow Serum",
+        sourcePath: "/tmp/source.mp4",
+        outDir: path.join(tmpDir, "p1"),
+        clientTag: "gemini",
+        tags: ["skincare", "vertical"],
+      });
+      expect(proj.client_tag).toBe("gemini");
+      expect(store.listProjects()).toHaveLength(1);
+
+      const createdToken = store.createApiToken("ChatGPT Test");
+      expect(createdToken.token.startsWith("osvs_")).toBe(true);
+      expect(store.verifyApiToken(createdToken.token)).not.toBeNull();
+      expect(store.verifyApiToken("osvs_invalid")).toBeNull();
+
+      // 2. Local REST health & styles (loopback allowed without token)
+      const healthRes = await app.request("http://127.0.0.1:17510/api/v1/health");
+      expect(healthRes.status).toBe(200);
+      const stylesRes = await app.request("http://127.0.0.1:17510/api/v1/styles");
+      expect(stylesRes.status).toBe(200);
+      const stylesJson = (await stylesRes.json()) as { styles: Array<{ id: string }> };
+      expect(stylesJson.styles.length).toBeGreaterThanOrEqual(10);
+
+      // 3. Remote Host / X-Forwarded-For MUST reject without Bearer token
+      const unauthRemote = await app.request("https://demo.trycloudflare.com/api/v1/projects", {
+        headers: { Host: "demo.trycloudflare.com" },
+      });
+      expect(unauthRemote.status).toBe(401);
+
+      // With valid Bearer token -> allowed!
+      const authRemote = await app.request("https://demo.trycloudflare.com/api/v1/projects", {
+        headers: {
+          Host: "demo.trycloudflare.com",
+          Authorization: `Bearer ${createdToken.token}`,
+        },
+      });
+      expect(authRemote.status).toBe(200);
+
+      // 4. Streamable HTTP MCP endpoint -> tools/list exposes all 15 tools
+      const mcpRes = await app.request("http://127.0.0.1:17510/mcp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json, text/event-stream",
+          "X-Studio-Client": "claude",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/list",
+          params: {},
+        }),
+      });
+      expect(mcpRes.status).toBe(200);
+      const mcpText = await mcpRes.text();
+      expect(mcpText).toContain("create_video_batch");
+      expect(mcpText).toContain("swap_variant_voice");
+      expect(mcpText).toContain("list_styles");
+      expect(mcpText).toContain("reverse_style");
+      expect(mcpText).toContain("studio_doctor");
+
+      // Remote MCP without token -> 401
+      const unauthMcp = await app.request("https://demo.trycloudflare.com/mcp", {
+        method: "POST",
+        headers: {
+          Host: "demo.trycloudflare.com",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }),
+      });
+      expect(unauthMcp.status).toBe(401);
+
+      store.revokeApiToken(createdToken.id);
+      expect(store.verifyApiToken(createdToken.token)).toBeNull();
+    } finally {
+      store.close();
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

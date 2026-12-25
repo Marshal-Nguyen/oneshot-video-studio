@@ -32,11 +32,22 @@ export interface VoiceSynthesisResult {
   voiceUsed?: string;
 }
 
-interface VoiceListEntry {
+export interface VoiceListEntry {
   id: string;
   name?: string;
   language?: string;
   engine?: string;
+}
+
+export function isMimvoxVoice(entry: VoiceListEntry | undefined, language = "vi", voiceId = ""): boolean {
+  const eng = (entry?.engine ?? "").toLowerCase();
+  if (eng === "mimvox") return true;
+  if (eng && eng !== "mimvox") return false;
+  return language.toLowerCase().startsWith("vi") && !voiceId.startsWith("kokoro:");
+}
+
+function voiceAuthHeaders(): Record<string, string> {
+  return process.env.VOICEBOX_API_KEY ? { Authorization: `Bearer ${process.env.VOICEBOX_API_KEY}` } : {};
 }
 
 const DEFAULT_VOICEBOX_URL = process.env.VOICEBOX_URL ?? "http://127.0.0.1:17493";
@@ -90,9 +101,10 @@ export async function checkVoiceStudioHealth(baseUrl = DEFAULT_VOICEBOX_URL): Pr
 }> {
   const url = baseUrl.replace(/\/+$/, "");
   try {
-    const h = await fetch(`${url}/health`, { signal: AbortSignal.timeout(4_000) });
+    const authHeaders = voiceAuthHeaders();
+    const h = await fetch(`${url}/health`, { headers: authHeaders, signal: AbortSignal.timeout(4_000) });
     if (!h.ok) return { ok: false, url, voices: [], error: `HTTP ${h.status}` };
-    const vRes = await fetch(`${url}/v1/audio/voices`, { signal: AbortSignal.timeout(5_000) });
+    const vRes = await fetch(`${url}/v1/audio/voices`, { headers: authHeaders, signal: AbortSignal.timeout(5_000) });
     const raw = (vRes.ok ? await vRes.json() : {}) as { data?: VoiceListEntry[]; voices?: VoiceListEntry[] };
     const voices = Array.isArray(raw.data) ? raw.data : Array.isArray(raw.voices) ? raw.voices : [];
     return { ok: true, url, voices };
@@ -117,6 +129,7 @@ async function alignWordsWithVoiceStudio(
 
     const res = await fetch(`${baseUrl}/v1/audio/transcriptions`, {
       method: "POST",
+      headers: voiceAuthHeaders(),
       body: form,
       signal: AbortSignal.timeout(120_000),
     });
@@ -228,7 +241,7 @@ export async function resolveVoiceover(
     voiceId = chosenEntry.id;
   }
 
-  const isMimvox = (chosenEntry?.engine ?? "").toLowerCase() === "mimvox" || (language === "vi" && !voiceId.startsWith("kokoro:"));
+  const isMimvox = isMimvoxVoice(chosenEntry, language, voiceId);
   if (isMimvox && commercialUse) {
     throw new Error(
       `Giọng '${chosenEntry?.name ?? voiceId}' dùng Mimvox (PolyForm-NC phi thương mại). Hãy đặt "commercialUse": false trong plan.json nếu dùng thử nghiệm nội bộ, hoặc chọn giọng thương mại/thu âm thật (voice.file).`
@@ -247,8 +260,7 @@ export async function resolveVoiceover(
   };
   if (spec.instructions) body.instructions = spec.instructions;
 
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (process.env.VOICEBOX_API_KEY) headers.Authorization = `Bearer ${process.env.VOICEBOX_API_KEY}`;
+  const headers: Record<string, string> = { "Content-Type": "application/json", ...voiceAuthHeaders() };
 
   const speechRes = await fetch(`${baseUrl}/v1/audio/speech`, {
     method: "POST",

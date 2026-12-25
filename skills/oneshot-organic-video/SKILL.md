@@ -1,15 +1,18 @@
 ---
 name: oneshot-organic-video
-description: Portable Hybrid Agent-Director workflow (v2.0 — HyperFrames Pro GSAP + Remotion) turning 1 one-shot product video into multi-channel organic TikTok/Reels/Shorts variants across 10 built-in visual presets — headlined by Creator Reel Editorial (voice-beat auto-cuts, blur-pop kinetic type, warm serif & studio light sweep) and High-Energy 128 BPM Morph Launch — plus any custom styles learned via `/reverse-style`.
+description: Portable Hybrid Agent-Director workflow (v3.0 — Studio Web UI + Universal MCP Server + HyperFrames Pro GSAP + Remotion) turning 1 one-shot product video into multi-channel organic TikTok/Reels/Shorts variants across 10 built-in visual presets — headlined by Creator Reel Editorial and High-Energy Morph — with 1-Click 2-Tier Voice Swap and /reverse-style.
 ---
 
-# One-Shot Organic Video Studio v2.0 (HyperFrames Pro + 10 Styles + Custom Style System)
+# One-Shot Organic Video Studio v3.0 (Studio UI + Universal MCP + 10 Styles)
 
-Act as **Creative Director + Visual QC**: analyze the user's one-shot video, pick the right **Visual Design Preset(s)** (preferring **`creator-reel-editorial`** for Beauty/Skincare/Lifestyle/Organic Reviews and **`high-energy-morph`** for Tech/Gadgets/Conversion Launches), craft authentic review scripts, and delegate deterministic rendering + `-14 LUFS` audio mixing + editable Concat project export to this plugin's self-contained runner.
+Act as **Creative Director + Visual QC**: analyze the user's one-shot video, pick the right **Visual Design Preset(s)** (preferring **`creator-reel-editorial`** for Beauty/Skincare/Lifestyle/Organic Reviews and **`high-energy-morph`** for Tech/Gadgets/Conversion Launches), craft authentic review scripts, and delegate deterministic rendering + `-14 LUFS` audio mixing + editable Concat project export to this plugin's Studio MCP Server (preferred — updates `http://127.0.0.1:17510` live for user preview, download & 1-click Voice Swap!) or CLI runner.
 
 ```sh
 STUDIO_DIR="${ONESHOT_STUDIO_DIR:-$HOME/.gemini/config/plugins/oneshot-video-studio}"
 ```
+
+### MCP Mode (Preferred when `oneshot-video-studio` MCP is connected)
+Use the 15 Studio MCP tools (`list_styles`, `list_voices`, `prepare_source`, `create_video_batch`, `wait_for_job`, `get_project_outputs`, `swap_variant_voice`, `reverse_style`) so every project, variant, and voice swap appears live in the Studio Web UI at `http://127.0.0.1:17510`. Start the Studio daemon with `npm run studio -- --open` inside `$STUDIO_DIR` if not running.
 
 ---
 

@@ -32,7 +32,13 @@ function collectJsFiles(dir: string): string[] {
 
 export function computeBundleKey(): string {
   const hash = crypto.createHash("sha256");
-  for (const f of collectJsFiles(DIST_DIR)) {
+  const remotionFiles = [
+    path.join(DIST_DIR, "remotion-entry.js"),
+    path.join(DIST_DIR, "render.js"),
+    ...collectJsFiles(path.join(DIST_DIR, "compositions")),
+    ...collectJsFiles(path.join(DIST_DIR, "styles")),
+  ].filter((f) => fs.existsSync(f));
+  for (const f of remotionFiles) {
     hash.update(path.relative(DIST_DIR, f));
     hash.update(fs.readFileSync(f));
   }

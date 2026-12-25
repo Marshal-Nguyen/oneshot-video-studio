@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_DEST="${HOME}/.gemini/config/plugins/oneshot-video-studio"
 
-echo "=== One-Shot Video Studio — Cài đặt tự động ==="
+echo "=== One-Shot Video Studio v3.0 — Cài đặt tự động ==="
 echo "Thư mục repo: $ROOT"
 
 # 1. Check Node.js >= 22
@@ -26,7 +26,7 @@ if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; 
 fi
 echo "✓ ffmpeg & ffprobe đã sẵn sàng"
 
-# 2b. Check HyperFrames CLI (required for v2.0 flagship HyperFrames Pro styles: creator-reel-editorial, high-energy-morph)
+# 2b. Check HyperFrames CLI (required for HyperFrames Pro styles: creator-reel-editorial, high-energy-morph)
 if [ -f "${HOME}/.gemini/config/skills/hyperframes/scripts/plugin-cli.mjs" ] || [ -f "${HOME}/.claude/skills/hyperframes/scripts/plugin-cli.mjs" ] || command -v hyperframes >/dev/null 2>&1; then
   echo "✓ HyperFrames CLI đã sẵn sàng (chế độ dựng Pro GSAP)"
 else
@@ -34,12 +34,12 @@ else
   echo "    Cài nhanh bằng 1 lệnh: npx skills add heygen-com/hyperframes   (hoặc: npm i -g hyperframes)"
 fi
 
-# 3. Install dependencies, compile TypeScript & warm up Remotion bundle
+# 3. Install dependencies, compile Backend + Web UI & warm up Remotion bundle
 cd "$ROOT"
 echo "→ Cài thư viện npm..."
 npm install --no-audit --no-fund
-echo "→ Biên dịch TypeScript..."
-npm run build
+echo "→ Biên dịch Backend + Studio Web UI..."
+npm run build:all
 echo "→ Warm-up Remotion bundle..."
 npm run warmup
 
@@ -57,5 +57,7 @@ echo "=== Kiểm tra hệ thống (doctor) ==="
 npm run doctor
 
 echo ""
-echo "✅ Hoàn tất! Bạn có thể dùng ngay trong Antigravity:"
-echo "   \"Dùng skill oneshot-organic-video, biến video này thành bản Creator Reel Editorial cho IG/TikTok và High-Energy Morph cho Shorts\""
+echo "✅ Hoàn tất v3.0!"
+echo "   • Khởi chạy Studio UI + Universal MCP Server:"
+echo "       npm run studio -- --open"
+echo "     → Mở trình duyệt tại http://127.0.0.1:17510 (xem tab MCP Connections để copy cấu hình cho Claude / Gemini / ChatGPT)"

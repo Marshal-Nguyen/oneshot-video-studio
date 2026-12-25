@@ -192,6 +192,26 @@ export const STYLE_PRESETS: Record<BuiltinStylePresetId, StylePresetMeta> = {
   },
 };
 
+export function normalizeStyleMeta(meta: StylePresetMeta): StylePresetMeta & { engine: "hyperframes" | "remotion" } {
+  return { ...meta, engine: meta.engine ?? "remotion" };
+}
+
+export function saveCustomStyleRecipe(customStylesDir: string, recipe: CustomStyleRecipe): string {
+  fs.mkdirSync(customStylesDir, { recursive: true });
+  const target = path.join(customStylesDir, `${recipe.id}.json`);
+  const tmp = `${target}.tmp-${process.pid}`;
+  fs.writeFileSync(tmp, JSON.stringify(recipe, null, 2), "utf8");
+  fs.renameSync(tmp, target);
+  return target;
+}
+
+export function deleteCustomStyleRecipe(customStylesDir: string, styleId: string): boolean {
+  const target = path.join(customStylesDir, `${styleId}.json`);
+  if (!fs.existsSync(target)) return false;
+  fs.rmSync(target, { force: true });
+  return true;
+}
+
 export function loadCustomStyleRecipes(customStylesDir: string): Map<string, CustomStyleRecipe> {
   const map = new Map<string, CustomStyleRecipe>();
   if (!fs.existsSync(customStylesDir)) return map;
